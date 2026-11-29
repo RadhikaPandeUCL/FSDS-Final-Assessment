@@ -17,3 +17,7 @@ editor: visual
 ## Can the story be reframed as a positive one about social mobility or housing opportunity?
 
 # Analysis
+
+
+## Data Sources:
+For external data sources, see SOURCES.md (http://localhost:8888/lab/tree/work/Documents/CASA/CASA0013_FSDS/final_assessment/FSDS-Final-Assessment/ext/SOURCES.md) 
