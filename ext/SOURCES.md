@@ -35,12 +35,12 @@ https://orca.casa.ucl.ac.uk/~jreades/data/
 **Downloaded on:** 29 November 2026
 
 
-**5. MSOA_2021_BGC.gpkg**
-**Name:** Middle layer Super Output Areas (December 2021) Names and Codes in EW (V3) 
-**Source:** https://geoportal.statistics.gov.uk/search?q=2021%20msoa
-**Publisher:** ONS 
-**Last Updated:** 8/11/2025
-**Downloaded on:** 29 November 2026
+**5. MSOA_2021_BGC.zip**
+**Name:** Statistical GIS Boundary Files for London: MSOA 2021 boundaries grouped by borough
+**Source:** https://data.london.gov.uk/dataset/statistical-gis-boundary-files-for-london-20od9
+**Publisher:** Greater London Authority
+**Last Updated:** n/a
+**Downloaded on:** 2 December 2026
 
 **6. TS041_2021_HH_MSOA.csv**
 **Name:** Census 2021 TS041: Number of households, by MSOA
