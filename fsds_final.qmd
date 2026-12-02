@@ -8,6 +8,28 @@ editor: visual
 
 ## Is Airbnb ‘out of control’ in London?
 
+Out of control is a political phrase. Our definition of airbnb being out of control refers to the harm of the platform in causing homes being taken out of the long term letting stock. We can test this through the following components.
+- Scale - what share of London's housing is airbnb? city wide vs borough levels
+- Concentration - What areas are Airbnbs clustered in? How does this impact local residents?
+- Compliance - Do airbnb listings operate outside the 90 day policy? Is there a way this is enforced?
+- Harm - Homes taken out of the long term renting stock. Higher rents. Community disruption.
+Are these components realised at city wide levels or local levels?
+
+
+### Analysis
+
+#### Set up and quick stats
+
+#### Scale
+
+#### Concentration
+
+#### Compliance
+
+#### Harm
+
+
+
 ## How many professional landlords are there?
 
 ## How many properties would be affected by the opposition’s proposal?
