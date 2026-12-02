@@ -10,6 +10,8 @@ https://orca.casa.ucl.ac.uk/~jreades/data/
 **Last Updated:** 26 November 2026
 **Downloaded on:** 29 November 2026
 
+Notes:
+- using the unrounded data (better for calculation/less rounding errors)
 
 **2. LiveTable100.ods**
 **Name:** Live Table 100: Number of dwellings by tenure and district
@@ -19,6 +21,9 @@ https://orca.casa.ucl.ac.uk/~jreades/data/
 **Downloaded on:** 29 November 2026
 
 [Data Collection Info for 1 and 2]( https://www.gov.uk/government/statistics/dwelling-stock-estimates-in-england-2025/dwelling-stock-estimates-england-31-march-2025-technical-notes )
+
+- note that the data for 2025 is [p] provisional
+- not sure we even need this data set
 
 3. TS054-2021-4.csv
 **Name:** Tenure
@@ -33,6 +38,9 @@ https://orca.casa.ucl.ac.uk/~jreades/data/
 **Publisher:** ONS
 **Last Updated:** 18 November 2026
 **Downloaded on:** 29 November 2026
+
+
+**** NEED TO FIND NEW RENT DATA SET 
 
 
 **5. MSOA_2021_BGC.zip**
