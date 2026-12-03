@@ -8,19 +8,35 @@ editor: visual
 
 ## Is Airbnb ‘out of control’ in London?
 
-Out of control is a political phrase. Our definition of airbnb being out of control refers to the harm of the platform in causing homes being taken out of the long term letting stock. We can test this through the following components.
-- Scale - what share of London's housing is airbnb? city wide vs borough levels
-- Concentration - What areas are Airbnbs clustered in? How does this impact local residents?
-- Compliance - Do airbnb listings operate outside the 90 day policy? Is there a way this is enforced?
-- Harm - Homes taken out of the long term renting stock. Higher rents. Community disruption.
-Are these components realised at city wide levels or local levels?
+### Introduction
 
+“Out of control” is a political phrase rather than an analytical one, so answering this question first requires a working definition. We define Airbnb as out of control where entire homes are let beyond London’s 90-night limit at a scale that removes housing from the long-term rental market and harms local residents. This focuses the analysis on active entire-home listings, since these, unlike private rooms, represent dwellings withdrawn from long-term letting. 
+
+We test this definition against four conditions: scale, concentration, compliance and harm. For each, we ask whether the condition is met across london as a whole, met only in particular areas, or not met. This allows a more precise answer than a simple yes or no, and reflects the possibility that Airbnb may be a modest presence citywide while dominating specific neighbourhoods. 
+
+### Data and approach
+
+We use Inside Airbnb’s Lonodn snapshot scrapped on 17 September 2026, alongside eight earlier snapshots from February 2016 onwards to trace change over time. The September 2026 snapshot contains 91,954 listings. Of these, 61.074 (66.4%) are entire homes, 30,471 (33.1%) private rooms, and 409 hotel or shared rooms. Only 47,121 listings (51.2%) are active, defined as having at least one review in the previous twelve months. Active entire homes number 33,402, which is 70.9% of active listings and 36.3% of all listings. THe rest of this analysis considers these 33.402 homes only. None had to be dropped for missing essential fields, though 16.6% have no listed price 
+
+To put listings in context, we join them to Census 2021 counts of dwellings and private rented households, borough and MSOA boundaries, and borough-level private rent data. Following Quattrone et al. (2016, p.1387), we normalise counts by the number of dwellings and residents in each area, since raw counts largely reflect the size of a borough rather than the intensity of Airbnb within it. 
 
 ### Analysis
 
 #### Set up and quick stats
 
 #### Scale
+
+33,402 active entire-home listings in london 
+
+x% change since 2016, but growth not stead?: sharp fall during COVID-19, then recovered pre-pandemic levels 
+
+x active entire homes per 1,000 dwellings, roughly 1 in x homes 
+London private rents rose x% over the same period 
+
+Citywide, Airbnb is/is not a meaningful share of housing stock, so the scale conditions is (met/not met)
+
+Any case for Airbnb being out of control must rest on concentration, not total numbers 
+
 
 #### Concentration
 
