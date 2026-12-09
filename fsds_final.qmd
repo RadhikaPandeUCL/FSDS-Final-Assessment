@@ -40,37 +40,1035 @@ format:
 ---
 
 ## Declaration of Authorship
-Statement:
+Statement: We, Rosa Denby, Elena Gerosa, Elodie Nix and Radhika Pande, pledge our honour that the work presented in this assessment is our own. Where information has been derived from other sources, we confirm that this has been indicated in the work. Where GenAI has been used we confirm that we have abided by the module's AI guidelines and made its contribution to the final submission clear.
 
-Student Numbers:
+Student Numbers: [ add in ] 
+
+{{< pagebreak >}}
+
+
+<!--  ANALYSIS SET UP-- all out:false so nothing actually prints  -->
 
 ```{python}
-#| label: setup-packages
+#| label: setup
 #| output: false
 # package set up
+# **********************************************************************
+# A) SET UP: packages, parameters, analytical dec, testing switch, download cache, ref files
+# **********************************************************************
+
+# --- packages + versions ---
 
 # core packages
 from pathlib import Path # does file/folder paths on the os
 from functools import wraps # decorators
-from math import ceil # rounds numbers up
-import random #random seed
 
 # data + spatial
 from requests import get #downloading files from urls inside cached data
 import numpy as np # math stuff
 import pandas as pd # loads, cleans, filters, groups, merges, saves
-import geopandas as gpd # all the spatial stuff (make points, reproject, spatial joins, etc)
+import geopandas as gpd # all the spatial stuff
 import matplotlib.pyplot as plt # charts & maps
-import duckdb as db # from p9 -- sql stuff
+import duckdb as db # sql stuff
 import mapclassify as mc # class breaks for maps
 
 # record versions so anyone can compare environments
 for lib in [np, pd, gpd, db, mc]:
     print(f"{lib.__name__}: {lib.__version__}")
+
+# so charts use the same font as the PDF headings
+plt.rcParams['font.family'] = 'Hanken Grotesk'
+
+# --- file parameters ---
+# set up for repro
+## change ymd to run analysis on new inside airbnb release
+ymd  = '20260917'
+city = 'London'
+host = 'https://orca.casa.ucl.ac.uk'
+
+# url from parameters
+url  = f'{host}/~jreades/data/{ymd}-{city}-listings.csv.gz'
+cal_url = f'{host}/~jreades/data/{ymd}-{city}-calendar.csv.gz'
+
+## earlier listings on orca for time series graph
+snapshot = ['20160202', '20191100', '20201100', '20211100', '20220910',
+             '20230906', '20240614', '20250615', '20260917']
+
+# external data, hosted on our github repo (see ext/SOURCES.md for source info)
+gh = 'https://github.com/RadhikaPandeUCL/FSDS-Final-Assessment/blob/main/ext'
+
+## geog/admin boundary data
+boros_url = 'https://github.com/jreades/fsds/blob/master/data/src/Boroughs.gpkg?raw=true'
+
+# ?raw=true basically just gives us the file's actual contents and not everything else on the github page
+dwellings_src = f'{gh}/LiveTable125.ods?raw=true'#tot dwellings by bor by year
+rent_src = f'{gh}/popr_local.xlsx?raw=true'     # ONS private rents by borough
+ashe_src = f'{gh}/ashe_table8_7a_annual_pay_gross_2026prov.xlsx?raw=true'   # ASHE 8.7a median annual pay
+
+# set up relative paths so qmd can run on any laptop
+rdir = Path('data/raw') # raw downloads
+cdir = Path('data/clean') # cleaned & tidied data
+gdir = Path('data/geo') # spatial data, boundaries
+idir = Path('img') # saved figures/maps/charts
+
+# create folders if missing on os (it wont give error if they already exist)
+## set up mkdir but then looping over the list
+for d in [rdir, cdir, gdir, idir]:
+    d.mkdir(parents=True, exist_ok=True)
+
+# --- dictionary of analytical decisions ---
+cfg = dict(
+    # defining the population
+    room_type = 'Entire home/apt',
+    min_reviews_ltm = 1, # active defined as this many reviews in last 12 months
+    active_days = 365,        # THE rule: last_review within this many days of the scrape date,
+    # essential --> rows missing any of these are dropped
+    essential = ['id','host_id','latitude','longitude',
+                 'room_type','last_review','estimated_occupancy_l365d'],  # needed to count and map
+    essential_compliance = ['host_id', 'estimated_occupancy_l365d'],           # dropped only inside Compliance
+
+    price_max = 2000, # flag night prices above this to check
+    multi_threshold = 2, # hosts with >= this many entire home listings
+
+    # scale & concentration
+    growth_from = '20160202', # oldest/base snapshot for looking at growth
+    top_10 = 0.10, # listings in top 10%
+
+    # compliance: 90 day rule
+    limit = 90,
+
+    # external data
+    london_code = 'E12000007', # london code
+
+    # reproducibility
+    seed = 42, # for anything random ## https://www.w3schools.com/python/ref_random_seed.asp
+)
+
+# --- testing switch ---
+## if testing = True: only first 10,000 rows are laoded -- just for quick looks-- not valid for report!
+## if testing = False: full data -- we need to have it set to false when doing stuff for the actual report
+testing = False
+
+if testing:
+    pfx = 'test_'   # label testing outputs so we can see which results are valid
+    print("Testing Mode is on: results not valid for report")
+
+else:
+    pfx = ''
+    print("Testing Mode is off: results ARE valid for report")
+
+
+# --- download cache ---
+# use this to check if data is already downlaoded in the folder or not
+
+def check_cache(f): #this creates the decorator so everytime we run cache_data(), the check runs first to see if we need to download the data or not
+    @wraps(f)
+    def wrapper(src:str, dst:str, min_size=100) -> Path: # src= website address, dst= local folder, min_size = the smallest file in bytes
+        if src.find('?') == -1:
+            url = Path(src) # this line and one above: if the url has no ? in it, use the whole url
+        else:
+            url = Path(src[:src.find('?')]) #cuts everything off from ? onwards
+        fn  = url.name  # extracts the filename
+        dsn = Path(f"{dst}/{fn}") # destination filename aka builds local path
+        # the below code says to reuse the local copy if it already exists and sets the min size (if its super tiny, it will redownload)
+        if dsn.is_file() and dsn.stat().st_size > min_size:
+            print(f"+ {dsn} found locally!")
+            return(dsn) #hands back local path w/o downloading
+        else:
+            print(f"+ {dsn} not found, downloading!")
+            return(f(src, dsn))
+    return wrapper
+
+@check_cache # checks to see if the data is already there-- if it isn't, it will download, save in the folder and give you the location
+def cache_data(src:Path, dst:Path) -> str:
+    if not dst.parent.exists(): # If it isn't existing, it is created
+        dst.parent.mkdir(parents=True, exist_ok=True)
+
+    response = get(src, timeout=60)
+    response.raise_for_status()                      # stops on 404/500 instead of saving it
+    if response.content[:200].lower().lstrip().startswith((b"<!doctype html", b"<html")):
+        raise ValueError(f"{src} returned a web page, not data")
+
+    with dst.open(mode='wb') as file:                # only open the file once we know the data is good
+        file.write(response.content)
+
+    print(' + Done downloading...')
+    return dst.resolve()
+
+# --- reference files ---
+# download the bibliography + citation style
+for f in ['bio.bib', 'harvard-cite-them-right.csl']:
+    try:
+        cache_data(f'{gh}/{f}?raw=true', Path('.'))
+    except Exception as e:
+        print(f" x could not download {f}: {e}")
+
+
+print(f" Done with A) SET UP")
+
 ```
+
+``` {python}
+#| label: get-data
+#| output: false
+# **********************************************************************
+# B) GET THE DATA: listings, calendar, boundaries, external data,
+#    and the historic snapshots
+# **********************************************************************
+# --- core, spatial and external downloads ---
+# this chunk downloads the files into the locally created folders (raw, clean, geo) set up in earlier chunk
+# this chunk only creates the paths--> does not actually read in any of the data yet
+
+#count how many files are already downloaded
+## p5: rdir.glob('*') lists files in the rdir folder and then counts them (len)
+n_before = len(list(rdir.glob('*'))) + len(list(gdir.glob('*')))
+
+# CORE DATA
+## listings data: create/returns path
+listings_path = cache_data(url, rdir)
+print(listings_path )
+
+## calendar data: create/returns path
+cal_path = cache_data(cal_url, rdir)
+print(cal_path)
+
+# SPATIAL DATA
+## boundaries: download
+boros_path = cache_data(boros_url, gdir)
+
+# EXTERNAL DATA (see sources.md in ext/ folder for more info)
+dwell_path = cache_data(dwellings_src, rdir) #table 125
+rent_path = cache_data(rent_src, rdir) # ONS private rents by borough
+ashe_path = cache_data(ashe_src, rdir)   # ASHE 8.7a, median annual gross pay
+
+# to check/summarize: how many files were found locally vs downloaded
+all_paths = [listings_path, cal_path, boros_path, dwell_path, rent_path, ashe_path]
+
+n_after = len(list(rdir.glob('*'))) + len(list(gdir.glob('*')))
+n_downloaded = n_after - n_before # looks at diff with what was already downloaded and then after
+n_local = len(all_paths) - n_downloaded #what was already there
+
+print(f"out of {len(all_paths)} files, {n_local} were already downloaded/found locally and {n_downloaded} were downloaded.")
+
+# --- historic snapshots ---
+# loading snapshot data from https://orca.casa.ucl.ac.uk/~jreades/data/
+# FIX: skip the 9 large downloads if the snapshot summary (ae_hist) has already been built.
+#      Delete data/clean/ae_hist.parquet to force a full rebuild.
+ae_hist_pq = cdir / f'{pfx}ae_hist.parquet'
+
+snapshot_path = {} # creates empty dictionary so we can fill w snapshot data
+if not ae_hist_pq.exists():
+    for s in snapshot: # loops over each date to fill in dict
+        try: # set up try except in case it crashes
+            snapshot_path[s] = cache_data(f'{host}/~jreades/data/{s}-{city}-listings.csv.gz', rdir) # sets it up so the key value pair is snapshot date: local path of the file
+            # uses cache_data again so it pulls into rdir
+        except Exception as e:
+            print(f" x could not download {s}: {e}")
+
+
+print(f" Finished running this chunk")
+```
+
+``` {python}
+#| label: clean-listings
+#| output: false
+# **********************************************************************
+# C1) CLEAN LISTINGS: load needed columns, fix data types,
+#     define the population (active entire homes), flag issues, save
+# **********************************************************************
+
+# --- load only the columns we need ---
+# 1. delete before reloading
+try:
+    del(df)
+except NameError:
+    print("the df was already deleted.")
+
+# 2. log what we drop
+dropped = {}
+
+# 3.select columns we want to keep
+cols = ['id', 'name', 'host_id', 'picture_url',
+        'calculated_host_listings_count', 'calculated_host_listings_count_entire_homes',
+        'host_listings_count',
+        'latitude', 'longitude', 'property_type', 'room_type', 'accommodates',
+        'bedrooms', 'beds', 'price', 'minimum_nights', 'maximum_nights',
+        'availability_90', 'availability_365', 'availability_eoy',
+        'number_of_reviews', 'number_of_reviews_ltm', 'number_of_reviews_ly', 'reviews_per_month',
+        'last_scraped', 'first_review', 'last_review',
+        'estimated_occupancy_l365d', 'estimated_revenue_l365d']
+
+#testing switch
+if testing:
+    df = pd.read_csv(listings_path, low_memory=False, usecols=cols, nrows=10000)
+else:
+    df = pd.read_csv(listings_path, low_memory=False, usecols=cols)
+
+print(f"Data frame is {df.shape[0]:,} x {df.shape[1]}")
+
+# see what columns are left, non-null count, and dtype
+df.info()
+
+# --- drop rows with no id ---
+before = df.shape[0]
+df.drop(df[df.id.isna()].index.array, axis=0, inplace=True)
+dropped['no id'] = before - df.shape[0]
+
+print(f"Dropped {dropped['no id']:,} rows with no id ({df.shape[0]:,} left)")
+print("id unique:", df.id.is_unique)
+
+# --- drop columns that are totally empty ---
+## empty is missing cnt = # of rows
+## should be 0 bc totally empty rows werent included when defining col above
+
+col_nas = df.isnull().sum(axis=0)
+empty = col_nas[col_nas == df.shape[0]].index
+df.drop(columns=empty, inplace=True)
+print(f"Dropped {len(empty)} empty columns: {list(empty)}")
+
+# --- define dates ---
+dates = ['last_scraped','first_review','last_review']
+
+# Checking null values in the date columns
+print(df[dates].isnull().sum())
+
+# --- data types ---
+
+# 1. Dealing with dates
+
+print(f"Currently {dates[1]} is of type '{df[dates[1]].dtype}'", "\n")
+
+for d in dates:
+    print("Converting " + d)
+    df[d] = pd.to_datetime(df[d])
+
+print(f"Now {dates[1]} is of type '{df[dates[1]].dtype}'", "\n")
+print(df.sample(5, random_state=cfg['seed'])[dates[1]].dt.strftime('%A %B %d, %Y'))  # Seeing them in string format
+print(df[dates].dtypes, "\n")  # Seeing them in actual datetime format instead of object format
+
+# 2. categorizing some columns as categorical data types to save memory and make analysis easier
+print(df["room_type"].value_counts(dropna=False))
+print(df["room_type"].value_counts(normalize=True).round(3))  # Checking the distribution of room types in the data frame. We can see that entire homes/apartments are the most common type of listing, followed by private rooms.
+
+cats = ['property_type','room_type']
+
+print(f"Currently {cats[1]} is of type '{df[cats[1]].dtype}'", "\n")
+
+for c in cats:
+    print(f"Converting {c}")
+    df[c] = df[c].astype('category')
+
+print(f"Now {cats[1]} is of type '{df[cats[1]].dtype}'", "\n")
+print(df[cats[1]].cat.categories.values, "\n")
+
+# 3. dealing w strings
+money = ['price']
+print(df.sample(5, random_state=cfg['seed'])[money])  # before: '$1,234.00'
+
+for m in money:
+    print(f"Converting {m}")
+    try:
+        df[m] = df[m].str.replace('$','', regex=False).str.replace(',','').astype('float')
+    except AttributeError:
+        print(f"{m} is already a number -- skipping( this cell has been rerun)")
+
+print(df.sort_values(by='price', ascending=False).head(5)[['id','name','price','minimum_nights']], "\n")
+
+# integers
+print(df["id"].dtype, df["host_id"].dtype)
+
+ints = [
+    'host_listings_count', 'accommodates', 'bedrooms', 'beds',
+    'minimum_nights', 'maximum_nights',
+    'availability_90', 'availability_365', 'availability_eoy',
+    'number_of_reviews', 'number_of_reviews_ltm', 'number_of_reviews_ly',
+    'calculated_host_listings_count',
+    'calculated_host_listings_count_entire_homes',
+    'estimated_occupancy_l365d',
+]
+
+na_before = df[ints].isnull().sum()   # to check errors="coerce" didn't silently create new missing values
+
+for i in ints:
+    print(f"Converting {i}")
+    df[i] = pd.to_numeric(df[i], errors="coerce").astype("Int64")
+
+print(df[ints].dtypes)
+print("New missing values created by conversion:", (df[ints].isnull().sum() - na_before).sum())  # should be 0
+
+# --- date sanity check ---
+# A sanity check for our dates: last_scraped should be the latest date, and first_review should be the earliest date. Also, there should be no reviews after the last_scraped date, and first_review should always be before last_review.
+print(df["last_scraped"].min(), df["last_scraped"].max())  # should be Sep 2026
+print(df["first_review"].min(), df["last_review"].max())   # nothing after the scrape date
+print((df["last_review"] > df["last_scraped"]).sum())      # should be 0
+print((df["first_review"] > df["last_review"]).sum())      # should be 0
+
+# --- defining the population: active entire homes (ae_homes) ---
+window = pd.Timedelta(days=cfg['active_days'])
+df['is_entire'] = df['room_type'] == cfg['room_type']
+df['is_active'] = df['last_review'] >= (df['last_scraped'] - window)   # never reviewed (NaT) -> not active
+
+# cross-check against Inside Airbnb's own 12-month review count
+ltm_active = df['number_of_reviews_ltm'].fillna(0) >= cfg['min_reviews_ltm']
+print(f"active by last_review rule: {df['is_active'].sum():,} | by ltm: {ltm_active.sum():,}")
+print(f"listings where the rules disagree: {(df['is_active'] != ltm_active).sum():,}")
+
+ae_homes = df[df['is_entire'] & df['is_active']].copy()
+dropped['not entire home'] = (~df['is_entire']).sum()
+dropped['entire home but not active'] = (df['is_entire'] & ~df['is_active']).sum()
+print(f"Active entire homes: {len(ae_homes):,}")
+
+before = len(ae_homes)
+ae_homes = ae_homes.dropna(subset=cfg['essential']).copy()
+dropped['missing an essential field'] = before - len(ae_homes)
+print(f"Dropped {dropped['missing an essential field']:,} rows missing an essential field")
+
+# --- missing values within ae_homes ---
+ae_homes_na = (ae_homes.isnull().mean() * 100).round(1)
+print(ae_homes_na[ae_homes_na > 0].sort_values(ascending=False))
+
+# --- flags ---
+# the correct count with 0. One population (ae_homes) is used from here on.
+
+# flags but not drops price -- keep price for scale/concentration/compliance but need to think more about it when doing harm
+ae_homes['has_price']  = ~ae_homes.price.isna()
+ae_homes['price_flag'] = ae_homes.price > cfg['price_max']
+ae_homes['multi_host'] = ae_homes.calculated_host_listings_count_entire_homes >= cfg['multi_threshold']
+
+# possible duplicates: same host and same photo
+# using the same method as from the reading
+photo_n = ae_homes.groupby(by=['host_id', 'picture_url']).agg(photo_n=('id', 'count')).reset_index()
+ae_homes = ae_homes.merge(photo_n, on=['host_id', 'picture_url'], how='left')
+ae_homes['dup_flag'] = ae_homes.photo_n > 1
+
+for f in ['has_price', 'price_flag', 'multi_host', 'dup_flag']:
+    print(f"{f}: {ae_homes[f].sum():,}")
+
+# --- save ae_homes to parquet ---
+## this version only saves parquet
+pq_out = Path(f"{cdir}/{ymd}-{city}-listings-pop.parquet")
+ae_homes.to_parquet(pq_out, index=False)
+print(f"Saved {ae_homes.shape[0]:,} rows of {ae_homes.shape[1]:,} columns to {pq_out.resolve()}")
+
+
+print(f" Done with this chunk")
+```
+
+``` {python}
+#| label: clean-external
+#| output: false
+# **********************************************************************
+# C2) CLEAN EXTERNAL DATA: borough boundaries, historic snapshots,
+#     dwellings, private rents, median pay
+# **********************************************************************
+
+# --- borough boundaries ---
+# create boros shape and project
+boros = gpd.read_file(boros_path).to_crs('epsg:27700')
+print(boros.columns.to_list()) # check what columns were printed
+
+## keep only borough name, code, and geom
+boros = boros[['NAME', 'GSS_CODE', 'geometry']].rename(columns={'NAME': 'borough', 'GSS_CODE': 'boro_code'})
+
+## calc sq km-- espg 27700 is in meters, so boros.area is in in sq km
+boros['area_km2'] = boros.area / 1000000
+
+# --- active entire homes per borough in EVERY snapshot, using the same rule each time ---
+def snap_ref_date(s):                         # '20191100' has day 00, so using the 1st
+    return pd.to_datetime(s[:6] + ('01' if s[6:] == '00' else s[6:]), format='%Y%m%d')
+
+def ae_by_boro(s):
+    want = ['room_type', 'latitude', 'longitude', 'last_review', 'last_scraped']
+    d = pd.read_csv(snapshot_path[s], usecols=lambda c: c in want, low_memory=False)
+    d['last_review'] = pd.to_datetime(d['last_review'], errors='coerce')
+    asof = snap_ref_date(s)
+    ref = pd.to_datetime(d['last_scraped'], errors='coerce') if 'last_scraped' in d.columns else asof
+    keep = (d['room_type'] == cfg['room_type']) & (d['last_review'] >= ref - pd.Timedelta(days=cfg['active_days']))
+    d = d[keep].dropna(subset=['latitude', 'longitude'])
+    pts = gpd.GeoDataFrame(d, geometry=gpd.points_from_xy(d['longitude'], d['latitude']),
+                           crs='epsg:4326').to_crs(boros.crs)
+    pts = pts.sjoin(boros[['boro_code', 'geometry']], predicate='within', how='inner')
+    out = pts.groupby('boro_code').size().rename('n').reset_index()
+    out['snap'], out['year'], out['asof'] = s, asof.year, asof
+    print(f"{s}: {len(d):,} active entire homes, {len(pts):,} matched to a borough")
+    return out
+
+if ae_hist_pq.exists():
+    ae_hist = pd.read_parquet(ae_hist_pq)
+    print(f"+ {ae_hist_pq} found locally!")
+else:
+    missing = [s for s in snapshot if s not in snapshot_path]
+    if missing:
+        print("snapshots that did not download (check B.2):", missing)
+
+    ae_hist = pd.concat([ae_by_boro(s) for s in snapshot if s in snapshot_path], ignore_index=True)
+    ae_hist.to_parquet(ae_hist_pq, index=False)    # slow step, so saving it
+
+print(ae_hist.groupby('year')['n'].sum()) # Can see a sum of active entire homes per year, figures match
+
+# --- dwellings (Table 125) ---
+# Building the clean dwelling once before all analysis.
+dwell = pd.read_excel(dwell_path, sheet_name='LT_125_unrounded', header=5)
+
+dwell_cols = ['New ONS code', 'Area', '2016', '2025 [p]']
+
+print(dwell[dwell_cols].isna().sum())    # number of NAs in each of these columns, it is 0
+
+# rows where either column is missing
+dwell_missing = dwell[dwell[dwell_cols].isna().any(axis=1)]
+print(dwell_missing[['New ONS code', 'Area']])
+
+# drop them, there is nothing here but just added for checks
+dwell = dwell.dropna(subset=dwell_cols).reset_index(drop=True)
+
+dwell_b = dwell[dwell['New ONS code'].isin(boros['boro_code'])].rename(columns={'New ONS code': 'boro_code'})
+year_col = {y: next(c for c in dwell_b.columns if str(c).startswith(str(y))) for y in range(2016, 2026)}
+dwell_b = dwell_b[['boro_code'] + list(year_col.values())].copy()
+dwell_b.columns = ['boro_code'] + [f'dwell_{y}' for y in year_col]      # dwell_2016 ... dwell_2025
+for c in dwell_b.columns[1:]:
+    dwell_b[c] = pd.to_numeric(dwell_b[c], errors='coerce')
+print(f"{len(dwell_b)} boroughs, missing values: {dwell_b.isnull().sum().sum()}")
+
+# --- private rents ---
+# read in rent data -- column names are on row 3 of 'Table 1' so header=2
+# read once, split into (a) boroughs and (b) the London-wide series
+rent_raw = pd.read_excel(rent_path, sheet_name='Table 1', header=2)
+print(f"Raw rent data: {rent_raw.shape[0]:,} rows x {rent_raw.shape[1]} cols")
+
+keep_cols = ['Time period', 'Area code', 'Area name', 'Rental price', 'Index', 'Annual change']
+renames = {'Time period': 'date', 'Area code': 'boro_code', 'Area name': 'borough',
+           'Rental price': 'rent',                 # avg monthly rent in £
+           'Index': 'rent_index',
+           'Annual change': 'rent_annual_chg'}     # % change vs same month last year
+
+def tidy_rent(d):
+    d = d[keep_cols].rename(columns=renames)
+    d['date'] = pd.to_datetime(d['date'])
+    for c in ['rent', 'rent_index', 'rent_annual_chg']:
+        d[c] = pd.to_numeric(d[c], errors='coerce')
+    return d
+
+rent     = tidy_rent(rent_raw[rent_raw['Region or country name'] == 'London'])   # boroughs
+ldn_rent = tidy_rent(rent_raw[rent_raw['Area code'] == cfg['london_code']])      # London-wide
+
+print(f"Boroughs: {rent.shape[0]:,} rows, {rent.boro_code.nunique()} boroughs (City of London not in ONS data)")
+print(f"London-wide: {ldn_rent.shape[0]} rows")
+print(f"Dates: {rent.date.min():%b %Y} to {rent.date.max():%b %Y}")
+print("Missing values:\n", rent.isnull().sum())
+
+rent.to_parquet(cdir / 'rent_boro_tidy.parquet', index=False)
+ldn_rent.to_parquet(cdir / 'rent_london_tidy.parquet', index=False)
+
+## City of London has no ONS rent data: it stays in all Airbnb counts and is
+## excluded only from rent comparisons (noted in the limitations table)
+
+# --- median pay (ASHE 8.7a) ---
+# new source - median annual gross pay by borough of residence (ASHE Table 8.7a, 2026 provisional)
+print(f"using {ashe_path}")
+
+# ONS sheets have title rows above the real header
+sheet = 'All'  # all employees not the sheet thats just female or male etc
+raw = pd.read_excel(ashe_path, sheet_name=sheet, header=None)
+hdr = raw.index[raw.apply(lambda r: r.astype(str).str.strip().eq('Code').any(), axis=1)][0] #coding to find header row
+ashe = pd.read_excel(ashe_path, sheet_name=sheet, header=hdr) # new clean table
+
+ashe = ashe.rename(columns={'Code': 'boro_code', 'Description': 'ashe_name', 'Median': 'median_pay'}) # renaming columns for better understanding
+ashe['boro_code']  = ashe['boro_code'].astype(str).str.lstrip("'").str.strip()  # removing ' in 'E09000007
+ashe['median_pay'] = pd.to_numeric(ashe['median_pay'], errors='coerce') #creating missing values for boroughs where data is suppressed
+
+# Quick check - London-wide row (same region code as the rent data) and the borough rows
+ldn_pay  = ashe.loc[ashe.boro_code == cfg['london_code'], 'median_pay'].iloc[0]
+boro_pay = ashe[ashe.boro_code.isin(boros.boro_code)][['boro_code', 'median_pay']]
+print(f"London median annual pay: £{ldn_pay:,.0f} | boroughs matched: {len(boro_pay)} of {len(boros)}")
+
+
+print(f"Done with this chunk")
+```
+
+``` {python}
+#| label: q1-scale-concentration
+#| output: false
+# *********************************************************************
+# D1) Q1 SCALE & CONCENTRATION: quick stats, growth since 2016,
+#     homes per 1,000 dwellings by borough, borough map function
+# *********************************************************************
+
+# --- quick stats ---
+# 1. total listings in the Sept 2026 snapshot. Remember df is our 2026 listings snapshot.
+total_listings = len(df)
+print(f"Total listings across London: {total_listings:,}")
+
+# 2. total number of active listings: at least one review in the 365 days before the scrape (cfg['active_days'])
+active_listings = df[df['is_active']]
+print(f"Active listings: {len(active_listings):,}")
+print(f"Percent active: {len(active_listings) / total_listings * 100:.1f}%")
+
+# 3. active listings by room type
+shares = active_listings['room_type'].value_counts(normalize=True) * 100
+for room, pct in shares.items():
+    print(f"{room}: {pct:.1f}% of active listings")
+pct_entire = shares[cfg['room_type']]
+
+# --- trend 2016-2026 ---
+# every point uses the same rule on its own snapshot (see ae_by_boro), so the line is comparable across years
+trend = ae_hist.groupby(['year', 'asof'])['n'].sum().reset_index()
+print(trend)
+
+# --- per 1,000 dwellings by borough ---
+## 1. turn listings into points from lat and long
+ae_gdf = (gpd.GeoDataFrame(ae_homes,
+                           geometry=gpd.points_from_xy(ae_homes['longitude'], ae_homes['latitude']),
+                           crs='epsg:4326')
+            .to_crs(boros.crs)
+            .sjoin(boros, predicate='within', how='inner')
+            .drop(columns='index_right')
+            .merge(dwell_b, on='boro_code', how='left', validate='m:1'))
+print(f"{len(ae_gdf):,} of {len(ae_homes):,} matched to a borough")
+
+## 2. one borough table, built from the snapshots
+h = ae_hist.pivot_table(index='boro_code', columns='year', values='n', aggfunc='sum', fill_value=0)
+
+res = boros[['boro_code', 'borough', 'area_km2']].merge(dwell_b, on='boro_code', validate='1:1')
+res['active_entire'] = res['boro_code'].map(h[2026]).fillna(0).astype(int)   # Sept 2026 snapshot
+res['n_2016']        = res['boro_code'].map(h[2016]).fillna(0).astype(int)   # real Feb 2016 snapshot
+res['n_2025']        = res['boro_code'].map(h[2025]).fillna(0).astype(int)   # real June 2025 snapshot
+res['dwellings']     = res['dwell_2025']                                     # latest dwelling figure (provisional)
+
+## 3. applying the formula
+res['per_1000']        = 1000 * res['active_entire'] / res['dwellings']      # 2026 listings / 2025[p] dwellings
+res['one_in_x']        = res['dwellings'] / res['active_entire']             # "1 in X homes"
+res['per_1000_2016']   = 1000 * res['n_2016'] / res['dwell_2016']
+res['per_1000_2025']   = 1000 * res['n_2025'] / res['dwell_2025']            # 2025 listings/2025 dwellings (year-matched)
+res['growth_abs']      = res['active_entire'] - res['n_2016']      # Feb 2016 -> Sept 2026
+res['growth_per_1000'] = res['per_1000'] - res['per_1000_2016']    # FIX: one definition only (Feb 2016 -> Sept 2026)
+res['rank'] = res['per_1000'].rank(ascending=False).astype(int)
+
+## 4. check: snapshot rule and cleaned population must agree (should print 0)
+if not testing:
+    print("ae_hist 2026 minus ae_gdf:", res['active_entire'].sum() - len(ae_gdf))
+
+print(res.sort_values('per_1000', ascending=False)
+         [['borough', 'active_entire', 'dwellings', 'per_1000', 'one_in_x']].round(1).to_string(index=False))
+
+## 5. London-wide results (total / total, not the average of borough ratios)
+london_per_1000 = 1000 * res['active_entire'].sum() / res['dwellings'].sum()
+london_one_in   = res['dwellings'].sum() / res['active_entire'].sum()
+print(f"2026: {london_per_1000:.1f} active entire homes per 1,000 dwellings")
+print(f"2026: 1 in {london_one_in:.0f} London homes is an active Airbnb entire home")
+
+# --- concentration: count, per 1,000 dwellings, and rank ---
+# AirBnB offerings per area: count by borough, normalised by dwellings (Quattrone et al., 2016, p 1387)
+conc = res.sort_values('per_1000', ascending=False).reset_index(drop=True)
+conc['rank'] = conc.index + 1
+conc['share_of_london'] = 100 * conc['active_entire'] / conc['active_entire'].sum()
+conc['cum_share']       = conc['share_of_london'].cumsum()
+
+print(conc[['rank', 'borough', 'active_entire', 'dwellings', 'per_1000', 'one_in_x',
+            'share_of_london', 'cum_share']].round(1).head(10).to_string(index=False))
+print(f"\nTop 10 boroughs by density hold {conc['cum_share'].iloc[9]:.1f}% of London's active entire homes")
+
+# --- growth by borough, 2016 to 2026 ---
+growth = res.sort_values('growth_abs', ascending=False)
+print(growth[['borough', 'n_2016', 'active_entire', 'growth_abs',
+              'per_1000_2016', 'per_1000', 'growth_per_1000']].round(1).head(10).to_string(index=False))
+
+top3_share = 100 * growth['growth_abs'].head(3).sum() / res['growth_abs'].sum()
+print(f"\nLondon: {res['n_2016'].sum():,} (Feb 2016) -> {res['active_entire'].sum():,} (Sept 2026)")
+print(f"Top 3 boroughs account for {top3_share:.1f}% of the net growth")
+
+# --- borough map function (used by fig-density) ---
+def boro_map(df, col, title, legend_title, fname, k=5, cmap='Blues'):
+    """Quantile choropleth by borough. df needs boro_code + col."""
+    m = boros[['boro_code', 'geometry']].merge(df[['boro_code', col]], on='boro_code')
+    fig, ax = plt.subplots(figsize=(10, 8))
+    m.plot(column=col, scheme='quantiles', k=k, cmap=cmap, edgecolor='white', linewidth=0.6,
+           legend=True, legend_kwds={'title': legend_title, 'loc': 'lower left'}, ax=ax)
+    ax.set_axis_off()
+    ax.set_title(title)
+    plt.tight_layout()
+    plt.savefig(idir / fname, dpi=150)
+    plt.show()
+
+print(f" Done with this chunk")
+```
+
+``` {python}
+#| label: q1-compliance
+#| output: false
+# *********************************************************************
+# D2) Q1 COMPLIANCE: how many active entire homes exceed the
+#     90-night limit (estimated nights + calendar), and where
+# *********************************************************************
+
+# --- estimated nights over 90 ---
+# base = ae_gdf (already has borough, host, occupancy); dropping only what Compliance needs (defined in cfg earlier)
+comp = ae_gdf.dropna(subset=cfg['essential_compliance']).copy()
+print(f"{len(comp):,} of {len(ae_gdf):,} kept ({len(ae_gdf) - len(comp):,} dropped for missing host_id/occupancy)")
+
+comp['over_90']  = comp['estimated_occupancy_l365d'] > cfg['limit']
+n_over = comp['over_90'].sum()
+print(f"Over 90 estimated nights: {n_over:,} of {len(comp):,} ({100*n_over/len(comp):.1f}%)")
+
+# how much does the headline move with another threshold?
+for t in [90, 120]:
+    print(f"  > {t} nights: {(comp['estimated_occupancy_l365d'] > t).mean()*100:.1f}%")
+
+# --- number and % over 90 nights ---
+#how many active entire homes?
+total_homes = comp.shape[0]
+print(f"Active entire homes: {total_homes:,}")
+
+# keep only rows where est. nights > 90
+over90 = comp[comp.estimated_occupancy_l365d > cfg['limit']]
+
+# count
+n_over90 = over90.shape[0]
+print(f"Estimated active entire homes over 90 nights: {n_over90:,}")
+
+# how many are at or under 90?
+n_under90 = total_homes - n_over90
+print(f"Estimated active entire homes 90 nights or under: {n_under90:,}")
+
+# percents
+pct_over90 = (n_over90/total_homes)*100
+print(f" Estimated properties letting for over 90 nights is {pct_over90:.1f}% of active entire homes")
+
+# --- calendar: open days per listing (DuckDB, p9) ---
+# the calendar is too big for pandas; saved as parquet so it just runs once
+open_days_pq = cdir / f'{pfx}{ymd}-{city}-calendar-open-days.parquet'
+
+if open_days_pq.exists():
+    open_days = pd.read_parquet(open_days_pq)
+    print(f"+ {open_days_pq} found locally!")
+else:
+    q_cal = f'''
+    SELECT listing_id, COUNT(*) AS open_days
+    FROM read_csv('{cal_path}', header=true)
+    WHERE available = true
+    GROUP BY listing_id;
+    '''
+    open_days = db.sql(q_cal).df()
+    open_days.to_parquet(open_days_pq, index=False)
+    print(f"+ saved {open_days_pq}")
+
+print(f"{open_days.shape[0]:,} listings have at least 1 open day")
+
+# --- calendar: link to active entire homes ---
+comp_cal = pd.merge(comp, open_days, left_on='id', right_on='listing_id', how='left')
+
+# check to make sure they r all there
+print(f"comp_cal: {comp_cal.shape[0]:,} rows | comp: {comp.shape[0]:,} rows")
+
+# set nan to 0 -- homes w no open days
+print(f"Homes with no open days: {comp_cal.open_days.isna().sum():,}")
+comp_cal['open_days'] = comp_cal.open_days.fillna(0)
+
+# homes with more than 90 open days -- count and get %
+cal_over90 = comp_cal[comp_cal.open_days > cfg['limit']]
+
+n_cal_over90 = cal_over90.shape[0]
+print(f"Number of properties open more than 90 days in the next calendar year: {n_cal_over90:,}")
+
+pct_cal_over90 = (n_cal_over90 / comp_cal.shape[0]) * 100
+print(f"This is {pct_cal_over90:.1f}% of active entire homes")
+
+# sanity check: open_days should look like the availability_365 column
+print(comp_cal[['open_days', 'availability_365']].describe())
+
+# note: the calendar covers the next 365 days from the scrape. available = true means open
+# and not yet booked; booked and host-blocked nights are both false. So 'open more than 90 days'
+# shows capacity/intent to let, not nights actually let.
+
+# --- by borough: count and % over 90 nights ---
+# count active entire homes in each boroguh
+boro_all = comp.groupby('borough').agg(
+    all_homes = ('id', 'count')
+).reset_index()
+
+# count homes over 90 nights in each borough
+boro_over = over90.groupby('borough').agg(
+    over90_homes = ('id', 'count')
+).reset_index()
+
+# join the tables
+boro_comp = pd.merge(boro_all, boro_over, on='borough', how='left')
+
+# set nan and 0
+boro_comp['over90_homes'] = boro_comp.over90_homes.fillna(0)
+
+# prct over 90 in each borough
+boro_comp['pct_over90'] = (boro_comp.over90_homes / boro_comp.all_homes) * 100
+
+# sort high to low
+boro_comp = boro_comp.sort_values(by='pct_over90', ascending=False)
+
+# check totals by boroughs
+print(f"all homes: {boro_comp.all_homes.sum():,} vs {comp.shape[0]:,}")
+print(f"over 90:   {boro_comp.over90_homes.sum():,.0f} vs {over90.shape[0]:,}")
+```
+
+``` {python}
+#| label: q1-harm
+#| output: false
+# *********************************************************************
+# D3) Q1 HARM: private rent change 2016-2026, London and by borough,
+#     and its relationship with Airbnb growth
+# *********************************************************************
+
+# --- time period ---
+# can change this and this will update everything else based on it
+start = pd.to_datetime(cfg['growth_from'][:6], format='%Y%m')   # Feb 2016
+end   = pd.to_datetime(ymd[:6], format='%Y%m')                  # Sept 2026
+
+# --- London-wide % change in rent ---
+ldn_start = ldn_rent.loc[ldn_rent['date'] == start, 'rent'].iloc[0]
+ldn_end   = ldn_rent.loc[ldn_rent['date'] == end, 'rent'].iloc[0]
+ldn_pct   = round((ldn_end - ldn_start) / ldn_start * 100, 1)
+
+print(f"London avg monthly rent: £{ldn_start:,.0f} ({start:%b %Y}) -> £{ldn_end:,.0f} ({end:%b %Y})")
+print(f"Change: +£{ldn_end - ldn_start:,.0f} a month, +{ldn_pct}%")
+
+# --- % change in avg monthly rent by borough ---
+r0 = rent[rent['date'] == start][['boro_code', 'borough', 'rent']].rename(columns={'rent': 'rent_start'})
+r1 = rent[rent['date'] == end][['boro_code', 'rent']].rename(columns={'rent': 'rent_end'})
+
+rent_chg = r0.merge(r1, on='boro_code', validate='1:1')
+rent_chg['rent_pct_chg'] = ((rent_chg.rent_end - rent_chg.rent_start) / rent_chg.rent_start * 100).round(1)
+rent_chg = rent_chg.sort_values('rent_pct_chg', ascending=False)
+
+faster = (rent_chg.rent_pct_chg > ldn_pct).sum()
+print(f"Rent change {start:%b %Y} to {end:%b %Y}, {len(rent_chg)} boroughs")
+print(f"{faster} of {len(rent_chg)} boroughs saw rents rise faster than the London average ({ldn_pct}%)")
+
+# --- correlation: change in Airbnb density vs change in rent ---
+harm = (res[['boro_code', 'borough', 'n_2016', 'active_entire',
+             'dwell_2016', 'dwell_2025', 'per_1000_2016', 'per_1000', 'growth_per_1000']]
+        .rename(columns={'active_entire': 'n_2026',
+                         'per_1000': 'ab_per1k_2026',
+                         'per_1000_2016': 'ab_per1k_2016',
+                         'growth_per_1000': 'ab_per1k_chg'})
+        .merge(rent_chg[['boro_code', 'rent_pct_chg']], on='boro_code', how='inner', validate='1:1'))
+print(f"{len(harm)} boroughs in the comparison (City of London drops out: no ONS rent data)")
+
+r_pearson = harm['ab_per1k_chg'].corr(harm['rent_pct_chg'])                      # pearson
+rho       = harm['ab_per1k_chg'].corr(harm['rent_pct_chg'], method='spearman')   # spearman
+print(f"Pearson r = {r_pearson:.2f} | Spearman rho = {rho:.2f}")
+
+harm.to_parquet(cdir / 'harm_boro.parquet', index=False)
+
+# check: harm + boroughs without rent data must add back up to ae_homes
+dropped_b = res[~res['boro_code'].isin(harm['boro_code'])]
+assert harm['n_2026'].sum() + dropped_b['active_entire'].sum() == len(ae_homes), "harm does not reconcile to ae_homes"
+
+print(f" done with this chunk")
+```
+
+``` {python}
+#| label: q2-professional
+#| output: false
+# *********************************************************************
+# E) Q2 PROFESSIONAL LANDLORDS: choose the threshold, define
+#    professional hosts, portfolio size, revenue vs rent and pay
+# *********************************************************************
+# --- looking at availability before choosing a threshold ---
+## availability_365 = days the calendar is open for booking in the next 365 days
+
+print(ae_homes['availability_365'].describe().round(1))
+
+exact = (ae_homes.availability_365 == 365).sum()
+print(f"\nOpen exactly 365 days: {exact:,} homes ({exact / ae_homes.shape[0] * 100:.1f}% of active entire homes)")
+
+# homes & hosts at different availability thresholds (evidence for choosing 270)
+for t in [365, 330, 300, 270, 180, 90]:
+    homes = ae_homes[ae_homes.availability_365 >= t]
+    print(f"available >= {t} days: {homes.shape[0]:,} homes ({homes.shape[0] / ae_homes.shape[0] * 100:.1f}%), "
+          f"{homes.host_id.nunique():,} hosts")
+
+# open most of the year AND actually booked > 90 nights
+for t in [330, 300, 270]:
+    prof = ae_homes[(ae_homes.availability_365 >= t) & (ae_homes.estimated_occupancy_l365d > 90)]
+    print(f"available >= {t} days AND booked > 90 nights: {prof.shape[0]:,} homes "
+          f"({prof.shape[0] / ae_homes.shape[0] * 100:.1f}%), {prof.host_id.nunique():,} hosts")
+
+# --- set the definition of professional landlords ---
+## Thresholds as named values so they're easy to change
+prof_days   = 270   # calendar open at least this many days in the next 365
+prof_nights = 90    # booked more than this many nights in the last 12 months (london's 90-night limit)
+
+ae_homes['prof_broad']  = ae_homes.availability_365 >= prof_days                                        # broad: open most of the year
+ae_homes['prof_strict'] = ae_homes['prof_broad'] & (ae_homes.estimated_occupancy_l365d > prof_nights)   # strict: open AND booked
+
+for col in ['prof_broad', 'prof_strict']:
+    p = ae_homes[ae_homes[col]]
+    print(f"{col}: {p.shape[0]:,} homes ({p.shape[0] / ae_homes.shape[0] * 100:.1f}% of active entire homes), "
+          f"{p.host_id.nunique():,} hosts ({p.host_id.nunique() / ae_homes.host_id.nunique() * 100:.1f}% of all hosts)")
+
+# --- portfolio size: how many professional homes does each professional host run? ---
+prof_hosts = ae_homes[ae_homes.prof_strict].groupby('host_id').agg(n_homes=('id', 'count')).reset_index()
+prof_hosts['portfolio'] = pd.cut(prof_hosts.n_homes, bins=[0, 1, 4, 9, float('inf')],
+                                 labels=['1 home', '2-4 homes', '5-9 homes', '10+ homes'])
+
+portfolio = prof_hosts.groupby('portfolio', observed=True).agg(hosts=('host_id', 'count'), homes=('n_homes', 'sum'))
+portfolio['pct_hosts'] = (portfolio.hosts / portfolio.hosts.sum() * 100).round(1)
+portfolio['pct_homes'] = (portfolio.homes / portfolio.homes.sum() * 100).round(1)
+print(portfolio)
+
+# --- share of revenue and nights booked going to professional landlords ---
+## estimated_revenue_l365d is missing where price is missing, .sum() skips these automatically
+has_rev = ae_homes.estimated_revenue_l365d.notna()
+print(f"Estimated revenue available for {has_rev.sum():,} of {ae_homes.shape[0]:,} active entire homes ({has_rev.mean() * 100:.1f}%)")
+
+rev_all    = ae_homes.estimated_revenue_l365d.sum()       # total revenue, all active entire homes with a price
+nights_all = ae_homes.estimated_occupancy_l365d.sum()     # total nights booked (no missing values)
+print(f"Total estimated revenue, all active entire homes with a price: £{rev_all:,.0f}\n")
+
+for col in ['prof_broad', 'prof_strict']:
+    p = ae_homes[ae_homes[col]]
+    print(f"{col}: {p.shape[0] / ae_homes.shape[0] * 100:.1f}% of homes | "
+          f"{p.estimated_revenue_l365d.sum() / rev_all * 100:.1f}% of estimated revenue | "
+          f"{p.estimated_occupancy_l365d.sum() / nights_all * 100:.1f}% of nights booked | "
+          f"revenue missing for {p.estimated_revenue_l365d.isna().mean() * 100:.1f}%")
+
+# --- groups to compare (with borough attached) ---
+pop_b = ae_homes.merge(ae_gdf[['id', 'boro_code', 'borough']], on='id', how='inner', validate='1:1')
+print(f"{len(pop_b):,} of {len(ae_homes):,} homes matched to a borough") # checking the merge worked
+
+groups = {'all active entire homes': pop_b,
+          'professional (strict)':   pop_b[pop_b.prof_strict],
+          'professional (broad)':    pop_b[pop_b.prof_broad],
+          'not professional':        pop_b[~pop_b.prof_strict]}
+
+# --- London-wide revenue vs a year of rent and median pay ---
+# rent: London-wide monthly average at the same month as the listings, annualised
+ldn_rent_annual = ldn_rent.loc[ldn_rent['date'] == end, 'rent'].iloc[0] * 12
+print(f"London avg private rent: £{ldn_rent_annual / 12:,.0f}/month = £{ldn_rent_annual:,.0f}/year")
+print(f"London median annual pay (residence-based): £{ldn_pay:,.0f}\n")
+
+# mean/median over homes that have a price (revenue is missing where price is missing)
+
+rows = []
+for label, d in groups.items():
+    rev = d.estimated_revenue_l365d.dropna()
+    rows.append(dict(group=label, homes=len(d), homes_with_rev=len(rev),
+                     mean_rev=rev.mean(), median_rev=rev.median()))
+ldn_tab = pd.DataFrame(rows).set_index('group')
+ldn_tab['mean_vs_annual_rent'] = (ldn_tab.mean_rev / ldn_rent_annual).round(2)
+ldn_tab['median_vs_annual_rent'] = (ldn_tab.median_rev / ldn_rent_annual).round(2)
+ldn_tab['median_rev_vs_pay'] = (ldn_tab.median_rev / ldn_pay).round(2)
+print(ldn_tab)
+
+# --- revenue per professional host (strict) ---
+ph = pop_b[pop_b.prof_strict]
+host_rev = (ph.groupby('host_id')
+              .agg(n_homes=('id', 'count'),
+                   n_priced=('estimated_revenue_l365d', 'count'),   # count() ignores missing
+                   revenue=('estimated_revenue_l365d', lambda s: s.sum(min_count=1)))
+              .reset_index())
+
+# only hosts where every professional home has a price, otherwise revenue is understated
+full = host_rev[host_rev.n_priced == host_rev.n_homes].copy()
+print(f"{len(full):,} of {len(host_rev):,} professional hosts fully priced ({len(full)/len(host_rev)*100:.1f}%)")
+
+full['portfolio'] = pd.cut(full.n_homes, bins=[0, 1, 4, 9, float('inf')],
+                           labels=['1 home', '2-4 homes', '5-9 homes', '10+ homes'])
+host_tab = (full.groupby('portfolio', observed=True)
+                .agg(hosts=('host_id', 'count'), median_rev=('revenue', 'median'))
+                .assign(x_median_pay=lambda d: (d.median_rev / ldn_pay).round(1)))
+host_tab.loc['all professional hosts'] = [len(full), full.revenue.median(), round(full.revenue.median() / ldn_pay, 1)]
+print(host_tab)
+
+# --- by borough: professional revenue vs a year of rent ---
+min_n = 30   # flag boroughs with fewer professional homes than this as averages are unreliable
+
+def boro_rev(d, name):
+    return (d.groupby(['boro_code', 'borough'])
+              .agg(**{f'{name}_homes':      ('id', 'count'),
+                      f'{name}_mean_rev':   ('estimated_revenue_l365d', 'mean'), # mean skips missing prices
+                      f'{name}_median_rev': ('estimated_revenue_l365d', 'median')})
+              .reset_index())
+
+bt = (boro_rev(groups['professional (strict)'], 'pro')
+        .merge(boro_rev(groups['all active entire homes'], 'all')[['boro_code', 'all_mean_rev', 'all_median_rev']],
+               on='boro_code', how='left', validate='1:1'))
+
+# rent: borough average monthly rent at the listings month, annualised
+rent_now = rent[rent['date'] == end][['boro_code', 'rent']].copy()
+rent_now['rent_annual'] = rent_now['rent'] * 12
+
+bt = (bt.merge(rent_now[['boro_code', 'rent_annual']], on='boro_code', how='left', validate='1:1')   # City of London has no rent -> NaN
+        .merge(boro_pay, on='boro_code', how='left', validate='1:1'))
+
+bt['pro_rev_x_rent'] = (bt.pro_mean_rev / bt.rent_annual).round(2)  # >1 = a professional home earns more than a year of average rent
+bt['pro_rev_x_pay']  = (bt.pro_median_rev / bt.median_pay).round(2)  # one professional home vs median resident's pay
+bt['small_n']        = bt.pro_homes < min_n
+
+print(f"{bt.rent_annual.isna().sum()} borough(s) without rent data: {bt[bt.rent_annual.isna()].borough.tolist()}")
+print(f"{(bt.pro_rev_x_rent > 1).sum()} of {bt.pro_rev_x_rent.notna().sum()} boroughs: professional home revenue > a year of average rent")
+print(f"{bt.small_n.sum()} borough(s) with fewer than {min_n} professional homes: {bt[bt.small_n].borough.tolist()}")
+
+bt.to_parquet(cdir / 'prof_rev_rent_pay_boro.parquet', index=False)
+```
+
+``` {python}
+# insert q3 and q4 here
+```
+
+``` {python}
+#| label: stats
+#| output: false
+# *********************************************************************
+# G) STATS: every number that we may want to reference in the write up 
+#### TO DO: ADD FOR Q3 AND Q4!!
+#*********************************************************************
+prof_s = ae_homes[ae_homes.prof_strict]
+prof_b = ae_homes[ae_homes.prof_broad]
+prof_nights_share = prof_s.estimated_occupancy_l365d.sum() / ae_homes.estimated_occupancy_l365d.sum() * 100
+
+t_total_listings  = f"{total_listings:,}"
+t_pct_entire      = f"{pct_entire:.0f}%"
+t_ae_homes        = f"{len(ae_homes):,}"
+t_price_missing   = f"{ae_homes_na['price']:.0f}%"
+t_growth_x        = f"{trend.n.iloc[-1] / trend.n.iloc[0]:.1f}"
+t_ldn_per1000     = f"{london_per_1000:.1f}"
+t_one_in_x        = f"{london_one_in:.0f}"
+t_top_boro        = conc.borough.iloc[0]
+t_top_boro_1in    = f"{conc.one_in_x.iloc[0]:.0f}"
+t_top10_share     = f"{conc.cum_share.iloc[9]:.0f}%"
+t_top3_growth     = f"{top3_share:.0f}%"
+t_pct_over90      = f"{pct_over90:.0f}%"
+t_pct_cal_over90  = f"{pct_cal_over90:.0f}%"
+t_ldn_rent_pct    = f"{ldn_pct:.0f}%"
+t_r               = f"{r_pearson:.2f}"
+t_prof_strict     = f"{prof_s.host_id.nunique():,}"
+t_prof_broad      = f"{prof_b.host_id.nunique():,}"
+t_prof_homes      = f"{len(prof_s):,}"
+t_prof_homes_pct  = f"{len(prof_s) / len(ae_homes) * 100:.0f}%"
+t_prof_nights     = f"{prof_nights_share:.0f}%"
+t_big_hosts       = f"{portfolio.loc['10+ homes', 'hosts']:,}"
+t_big_hosts_pct   = f"{portfolio.loc['10+ homes', 'pct_homes']:.0f}%"
+t_single_host_pct = f"{ae_homes[~ae_homes.multi_host].host_id.nunique() / ae_homes.host_id.nunique() * 100:.0f}%"
+t_rev_x_rent_min  = f"{bt.pro_rev_x_rent.min():.1f}"
+t_rev_x_rent_max  = f"{bt.pro_rev_x_rent.max():.1f}"
+
+
+# check 
+print(t_prof_strict)
+```
+
+<!--  BRIEFING: EVERYTHING BELOW WILL ACTUALLY RENDER!  -->
+
+# At a Glance: AirBnB in London
 
 
 ## Is Airbnb ‘out of control’ in London?
+- **Active entire-home Airbnbs in London:** `{python} t_ae_homes`
+- **Share of London's homes:** about 1 in `{python} t_one_in_x`
+- **Most concentrated borough:** `{python} t_top_boro`, 1 in `{python} t_top_boro_1in` homes
+- **Growth since 2016:** `{python} t_growth_x`×
+- **Estimated over the 90-night limit:** `{python} t_pct_over90`
+- **Professional hosts (strict–broad):** `{python} t_prof_strict`–`{python} t_prof_broad`
+- **Their share of nights booked:** `{python} t_prof_nights`
+
 
 ### Introduction
 
