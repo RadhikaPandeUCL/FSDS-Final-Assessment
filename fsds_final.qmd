@@ -1,10 +1,49 @@
 ---
-title: "FSDS Final"
-format: html
-editor: visual
+title: "Is Airbnb 'out of control' in London?"
+subtitle: "Briefing for the Mayor of London"
+author: "group = [e^2, r^2]"
+date: "December 2026"
+bibliography: bio.bib
+csl: harvard-cite-them-right.csl
+execute:
+    echo: false
+    warning: false
+    message: false
+jupyter: python3
+format: 
+    pdf: default
+    html: default
 ---
 
-# Briefing
+## Declaration of Authorship
+Statement:
+Student Numbers:
+
+```{python}
+#| label: setup-packages
+#| output: false
+# package set up
+
+# core packages
+from pathlib import Path # does file/folder paths on the os
+from functools import wraps # decorators
+from math import ceil # rounds numbers up
+import random #random seed
+
+# data + spatial
+from requests import get #downloading files from urls inside cached data
+import numpy as np # math stuff
+import pandas as pd # loads, cleans, filters, groups, merges, saves
+import geopandas as gpd # all the spatial stuff (make points, reproject, spatial joins, etc)
+import matplotlib.pyplot as plt # charts & maps
+import duckdb as db # from p9 -- sql stuff
+import mapclassify as mc # class breaks for maps
+
+# record versions so anyone can compare environments
+for lib in [np, pd, gpd, db, mc]:
+    print(f"{lib.__name__}: {lib.__version__}")
+```
+
 
 ## Is Airbnb ‘out of control’ in London?
 
