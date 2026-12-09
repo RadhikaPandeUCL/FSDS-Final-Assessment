@@ -1,22 +1,47 @@
 ---
 title: "Is Airbnb 'out of control' in London?"
 subtitle: "Briefing for the Mayor of London"
-author: "group = [e^2, r^2]"
-date: "December 2026"
+author: "Rosa Denby, Elena Gerosa, Elodie Nix, and Radhika Pande"
+date: "Last Update: 17 December 2026"
 bibliography: bio.bib
 csl: harvard-cite-them-right.csl
 execute:
-    echo: false
-    warning: false
-    message: false
+  echo: false
+  warning: false
+  message: false
 jupyter: python3
-format: 
-    pdf: default
-    html: default
+format:
+  pdf:
+    papersize: a4
+    fontsize: 11pt
+    linestretch: 1.2
+    geometry:
+      - margin=2.3cm
+    mainfont: "Source Sans 3"
+    sansfont: "Hanken Grotesk"
+    monofont: "Source Code Pro"
+    callout-appearance: simple
+    callout-icon: false
+    include-in-header:
+      text: |
+        \usepackage{xcolor}
+        \definecolor{accent}{HTML}{1F3A5F}
+        \definecolor{muted}{HTML}{6B7280}
+        \setkomafont{title}{\sffamily\bfseries\Huge\color{accent}}
+        \setkomafont{subtitle}{\sffamily\Large\color{muted}}
+        \setkomafont{author}{\sffamily\normalsize\color{muted}}
+        \setkomafont{date}{\sffamily\normalsize\color{muted}}
+        \setkomafont{section}{\sffamily\bfseries\huge\color{accent}}
+        \setkomafont{subsection}{\sffamily\bfseries\LARGE\color{accent}}
+        \setkomafont{subsubsection}{\sffamily\bfseries\Large\color{accent}}
+        \setkomafont{caption}{\small\color{muted}}
+        \setkomafont{captionlabel}{\bfseries}
+  html: default
 ---
 
 ## Declaration of Authorship
 Statement:
+
 Student Numbers:
 
 ```{python}
