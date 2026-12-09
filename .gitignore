@@ -229,3 +229,13 @@ data/
 .~lock.*
 .quarto/
 .Rhistory
+<<<<<<< HEAD
+=======
+
+>>>>>>> 3721541 (ignore render outputs, update analysis notebook)
+fsds_final.html
+fsds_final_files/
+fsds_final.pdf
+img/
+/bio.bib
+/harvard-cite-them-right.csl
