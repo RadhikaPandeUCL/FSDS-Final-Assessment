@@ -24,6 +24,126 @@ To put listings in context, we join them to Census 2021 counts of dwellings and 
 
 #### Set up and quick stats
 
+##### 1. Load packages & record versions of environments
+```{python}
+# package set up 
+
+# core packages 
+from pathlib import Path # does file/folder paths on the os
+from functools import wraps # decorators 
+from math import ceil # rounds numbers up 
+import random #random seed 
+
+# data + spatial 
+from requests import get #downloading files from urls inside cached data
+import numpy as np # math stuff 
+import pandas as pd # loads, cleans, filters, groups, merges, saves
+import geopandas as gpd # all the spatial stuff (make points, reproject, spatial joins, etc)
+import matplotlib.pyplot as plt # charts & maps
+import duckdb as db # from p9 -- sql stuff
+import mapclassify as mc # class breaks for maps 
+
+# record versions so anyone can compare environments 
+for lib in [np, pd, gpd, db, mc]:
+    print(f"{lib.__name__}: {lib.__version__}")
+```
+
+##### 2. Setting File Parameters 
+
+```{python}
+# setting parameters for data file 
+
+# set up for repro
+## change ymd to run analysis on new inside airbnb release 
+ymd  = '20260917'
+city = 'London'
+host = 'https://orca.casa.ucl.ac.uk'
+
+# url from parameters 
+url  = f'{host}/~jreades/data/{ymd}-{city}-listings.csv.gz'
+cal_url = f'{host}/~jreades/data/{ymd}-{city}-calendar.csv.gz'
+rev_url = f'{host}/~jreades/data/{ymd}-{city}-reviews.csv.gz'
+
+## earlier listings on orca for time series graph 
+snapshot = ['20160202', '20191100', '20201100', '20211100', '20220910',
+             '20230906', '20240614', '20250615', '20260917']
+
+# external data, hosted on our github repo (see ext/SOURCES.md for source info) 
+gh = 'https://github.com/RadhikaPandeUCL/FSDS-Final-Assessment/blob/main/ext'
+
+## geog/admin boundary data and pop data 
+boros_url = 'https://github.com/jreades/fsds/blob/master/data/src/Boroughs.gpkg?raw=true'
+msoa_url  = f'{gh}/MSOA_2021_BGC.zip?raw=true' # 2021 msoa boundaries
+pop_url   = f'{host}/~jreades/data/sapemsoaquinaryagetablefinal.xlsx' # already in 2021 msoa
+
+# ?raw=true basically just gives us the file's actual contents and not everything else on the github page
+dwellings_src = f'{gh}/LiveTable125.ods?raw=true'     # total dwellings by borough by year
+# dwellings100_src = f'{gh}/LiveTable100.ods?raw=true'  # dwellings by tenure by boroguh-- I DONT THINK WE NEED THIS
+tenure_src = f'{gh}/TS054-2021-4.csv?raw=true'        # census 2021 hh by tenure
+## rent_src = f'{gh}/popr_local.xlsx?raw=true'           # price index of private rents-- NEED NEW DATASET
+## hh21_src = f'{gh}/TS041_households_MSOA.csv?raw=true' #census 2021 hh by msoa-- ODNT THINK WE NEED
+
+# set up relative paths so qmd can run on any laptop 
+rdir = Path('data/raw') # raw downloads
+cdir = Path('data/clean') # cleaned & tidied data
+gdir = Path('data/geo') # spatial data, boundaries
+idir = Path('img') # saved figures/maps/charts
+
+# create folders if missing on os (it wont give error if they already exist)
+## set up mkdir but then looping over the list
+for d in [rdir, cdir, gdir, idir]:
+    d.mkdir(parents=True, exist_ok=True)
+```
+##### 3. Dictionary of Analytical Decisions
+
+```{python}
+# dirtionary of choices/decisions 
+## need to come back and update with all of decisions, ie thresholds, review rate, etc
+cfg = dict(
+    # defining the population
+    room_type = 'Entire home/apt',
+    min_reviews_ltm = 1, # active defined as this many reviews in last 12 months 
+    active_days = 365, # some of the old snpashots dont have ltm 
+    
+    # essential --> rows missing any of these are dropped 
+    essential = ['id','host_id','latitude','longitude',
+                 'room_type','last_review','estimated_occupancy_l365d'],
+
+    price_max = 2000, # flag night prices above this to check
+    multi_threshold = 2, # hosts with >= this many entire home listings
+
+    # scale & concentration 
+    growth_from = '20160202', # oldest/base snapshot for looking at growth 
+    top_10 = 0.10, # listings in top 10%
+
+    # compliance: 90 day rule
+    limit = 90, 
+
+    # external data 
+    london_code = 'E12000007', # london code 
+    
+    # reproducibility 
+    seed = 42, # for anything random ## https://www.w3schools.com/python/ref_random_seed.asp
+)
+```
+##### 4. Testing switch
+
+```{python}
+# setting testing mode 
+
+## if testing = True: only first 10,000 rows are laoded -- just for quick looks-- not valid for report!
+## if testing = False: full data -- we need to have it set to false when doing stuff for the actual report
+testing = False
+
+if testing:
+    pfx = 'test_'   # label testing outputs so we can see which results are valid
+    print("Testing Mode is on: results not valid for report")
+
+else:
+    pfx = ''
+    print("Testing Mode is off: results ARE valid for report")
+```
+
 #### Scale
 
 33,402 active entire-home listings in london 
