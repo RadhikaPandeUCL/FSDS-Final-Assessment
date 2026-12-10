@@ -1062,6 +1062,9 @@ print(t_prof_strict)
 ## Introduction
 all definitions and context of london housing crisis.
 
+Airbnb is a short-term letting platform. Originally designed so travellers could find cheap stays at hosts’ own homes where they would offer up their spare room as a means of additional income. Since then Airbnb has rapidly grown and is said to now have had negative impacts on housing markets in many cities. The opposition has claimed that Airbnb is ‘out of control’ in London, and wishes to force all professional landlords to register their properties and face higher council tax rates. This briefing aims to investigate the claim that Airbnb is ‘out of control’ in London and what the implications of this policy would be for the city and its citizens. 
+
+
 ## Is Airbnb ‘out of control’ in London?
 - **Active entire-home Airbnbs in London:** `{python} t_ae_homes`
 - **Share of London's homes:** about 1 in `{python} t_one_in_x`
