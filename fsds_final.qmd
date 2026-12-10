@@ -1064,6 +1064,12 @@ all definitions and context of london housing crisis.
 
 Airbnb is a short-term letting platform. Originally designed so travellers could find cheap stays at hosts’ own homes where they would offer up their spare room as a means of additional income. Since then Airbnb has rapidly grown and is said to now have had negative impacts on housing markets in many cities. The opposition has claimed that Airbnb is ‘out of control’ in London, and wishes to force all professional landlords to register their properties and face higher council tax rates. This briefing aims to investigate the claim that Airbnb is ‘out of control’ in London and what the implications of this policy would be for the city and its citizens. 
 
+### Definitions
+
+“Out of control” is a political phrase rather than an analytical one, so answering this question first requires a working definition. We define Airbnb as out of control where entire homes are let beyond London’s 90-night limit at a scale that removes housing from the long-term rental market and harms local residents. This focuses the analysis on active entire-home listings, since these, unlike private rooms, represent dwellings withdrawn from long-term letting. We test this definition against four conditions: scale, concentration, compliance and harm. For each, we ask whether the condition is met across london as a whole, met only in particular areas, or not met. This allows a more precise answer than a simple yes or no, and reflects the possibility that Airbnb may be a modest presence citywide while dominating specific neighbourhoods. 
+
+To find how many professional landlords there are in London, we first thought to look at active entire homes listed as open for 365 days of the year. However we quickly realised 365 days is far too strict as many block days out for maintenace,
+
 
 ## Is Airbnb ‘out of control’ in London?
 - **Active entire-home Airbnbs in London:** `{python} t_ae_homes`
@@ -1075,11 +1081,7 @@ Airbnb is a short-term letting platform. Originally designed so travellers could
 - **Their share of nights booked:** `{python} t_prof_nights`
 
 
-### Introduction
 
-“Out of control” is a political phrase rather than an analytical one, so answering this question first requires a working definition. We define Airbnb as out of control where entire homes are let beyond London’s 90-night limit at a scale that removes housing from the long-term rental market and harms local residents. This focuses the analysis on active entire-home listings, since these, unlike private rooms, represent dwellings withdrawn from long-term letting. 
-
-We test this definition against four conditions: scale, concentration, compliance and harm. For each, we ask whether the condition is met across london as a whole, met only in particular areas, or not met. This allows a more precise answer than a simple yes or no, and reflects the possibility that Airbnb may be a modest presence citywide while dominating specific neighbourhoods. 
 
 ### Data and approach
 
