@@ -1059,6 +1059,8 @@ print(t_prof_strict)
 
 # At a Glance: AirBnB in London
 
+## Introduction
+all definitions and context of london housing crisis.
 
 ## Is Airbnb ‘out of control’ in London?
 - **Active entire-home Airbnbs in London:** `{python} t_ae_homes`
