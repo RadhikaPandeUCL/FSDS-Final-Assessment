@@ -1059,19 +1059,8 @@ print(t_prof_strict)
 
 # At a Glance: AirBnB in London
 
-## Introduction
-all definitions and context of london housing crisis.
-
-Airbnb is a short-term letting platform. Originally designed so travellers could find cheap stays at hosts’ own homes where they would offer up their spare room as a means of additional income. Since then Airbnb has rapidly grown and is said to now have had negative impacts on housing markets in many cities. The opposition has claimed that Airbnb is ‘out of control’ in London, and wishes to force all professional landlords to register their properties and face higher council tax rates. This briefing aims to investigate the claim that Airbnb is ‘out of control’ in London and what the implications of this policy would be for the city and its citizens. 
-
-### Definitions
-
-“Out of control” is a political phrase rather than an analytical one, so answering this question first requires a working definition. We define Airbnb as out of control where entire homes are let beyond London’s 90-night limit at a scale that removes housing from the long-term rental market and harms local residents. This focuses the analysis on active entire-home listings, since these, unlike private rooms, represent dwellings withdrawn from long-term letting. We test this definition against four conditions: scale, concentration, compliance and harm. For each, we ask whether the condition is met across london as a whole, met only in particular areas, or not met. This allows a more precise answer than a simple yes or no, and reflects the possibility that Airbnb may be a modest presence citywide while dominating specific neighbourhoods. 
-
-There is also no legal definition of a "professional landlord" so this is something we had to define ourselves. To find how many professional landlords there are in London, we first thought to look at active entire homes listed as open for 365 days of the year, as this meant someone was renting out a whole home they were not themselves living in. However we quickly realised 365 days is far too strict as many block days out for maintenance / cleaning of the property or for personal use. So after some data exploration of different rules of defining a professional landlord icluding checking it was booked more than 90 nights (the legal limit), we ended up with a broad and strict definition. Our main definition of a professional landlord on Airbnb is someone with an entire home available for 270+ days and is booked more than 90 nights a year. The open calendar shows they intend to let it year-round, and the bookings show it’s actually being used commercially. 
-
-
-## Is Airbnb ‘out of control’ in London?
+### Key Numbers
+<!--  TO-DO: split these up by scale, concentration, compliance and harm? what others do we need to add?  -->
 - **Active entire-home Airbnbs in London:** `{python} t_ae_homes`
 - **Share of London's homes:** about 1 in `{python} t_one_in_x`
 - **Most concentrated borough:** `{python} t_top_boro`, 1 in `{python} t_top_boro_1in` homes
@@ -1080,144 +1069,73 @@ There is also no legal definition of a "professional landlord" so this is someth
 - **Professional hosts (strict–broad):** `{python} t_prof_strict`–`{python} t_prof_broad`
 - **Their share of nights booked:** `{python} t_prof_nights`
 
+### Executive Summary
+
+<!--  insert at the end with key findings; one or two sentences answering each of teh questions: out of control? how many professional landlords? how many properties? main pro and con? positive reframing? give recommendation   -->
+  
+## Context: Analytical Decisions and Judgements
+
+### Briefing Context
+- advisor story, opposition claim, proposal 
+
+### What is AirBnB?
+Airbnb is a short-term letting platform. Originally designed so travellers could find cheap stays at hosts’ own homes where they would offer up their spare room as a means of additional income. Since then Airbnb has rapidly grown and is said to now have had negative impacts on housing markets in many cities. The opposition has claimed that Airbnb is ‘out of control’ in London, and wishes to force all professional landlords to register their properties and face higher council tax rates. This briefing aims to investigate the claim that Airbnb is ‘out of control’ in London and what the implications of this policy would be for the city and its citizens. 
+
+### State of Housing in London
+
+
+### Working Definitions
+
+#### How do we define "Out of Control"?  
+**“Out of control”** is a political phrase rather than an analytical one, so answering whether AirBnB is 'out of control' requires a working definition. **We define Airbnb as out of control where entire homes are let beyond London’s 90-night limit at a scale that removes housing from the long-term rental market and harms local residents.** 
+
+This focuses the analysis on active entire-home listings, since these, unlike private rooms, represent dwellings withdrawn from long-term letting. We test this definition against four conditions: 
+1) scale,
+2) concentration,
+3) compliance and
+4) harm.
+
+For each, we ask whether the condition is met across London as a whole, met only in particular areas, or not met. This allows a more precise answer than a simple yes or no, and reflects the possibility that Airbnb may be a modest presence citywide while dominating specific neighbourhoods. 
 
 
 
-### Data and approach
+#### What is a professional landlord? 
+There is also no legal definition of a "professional landlord" so this is something we had to define ourselves. To find how many professional landlords there are in London, we first thought to look at active entire homes listed as open for 365 days of the year, as this meant someone was renting out a whole home they were not themselves living in. However we quickly realised 365 days is far too strict as many block days out for maintenance / cleaning of the property or for personal use. So after some data exploration of different rules of defining a professional landlord icluding checking it was booked more than 90 nights (the legal limit), we ended up with a broad and strict definition. Our main definition of a professional landlord on Airbnb is someone with an entire home available for 270+ days and is booked more than 90 nights a year. The open calendar shows they intend to let it year-round, and the bookings show it’s actually being used commercially. 
+
+
+## Data and Approach 
+### Data Provided 
+
+
+### External Data Sourced
+
+### Limitations of Data 
+
+### Data Cleaning 
 
 We use Inside Airbnb’s London snapshot scrapped on 17 September 2026, alongside eight earlier snapshots from February 2016 onwards to trace change over time. The September 2026 snapshot contains 91,954 listings. Of these, 61.074 (66.4%) are entire homes, 30,471 (33.1%) private rooms, and 409 hotel or shared rooms. Only 47,121 listings (51.2%) are active, defined as having at least one review in the previous twelve months. Active entire homes number 33,402, which is 70.9% of active listings and 36.3% of all listings. THe rest of this analysis considers these 33.402 homes only. None had to be dropped for missing essential fields, though 16.6% have no listed price 
 
 To put listings in context, we join them to Census 2021 counts of dwellings and private rented households, borough and MSOA boundaries, and borough-level private rent data. Following Quattrone et al. (2016, p.1387), we normalise counts by the number of dwellings and residents in each area, since raw counts largely reflect the size of a borough rather than the intensity of Airbnb within it. 
 
-### Analysis
+# How big is Airbnb, and where is it? 
+<!--  answers q1: scale and concentration  -->
 
-#### Set up and quick stats
-
-##### 1. Load packages & record versions of environments
-```{python}
-# package set up 
-
-# core packages 
-from pathlib import Path # does file/folder paths on the os
-from functools import wraps # decorators 
-from math import ceil # rounds numbers up 
-import random #random seed 
-
-# data + spatial 
-from requests import get #downloading files from urls inside cached data
-import numpy as np # math stuff 
-import pandas as pd # loads, cleans, filters, groups, merges, saves
-import geopandas as gpd # all the spatial stuff (make points, reproject, spatial joins, etc)
-import matplotlib.pyplot as plt # charts & maps
-import duckdb as db # from p9 -- sql stuff
-import mapclassify as mc # class breaks for maps 
-
-# record versions so anyone can compare environments 
-for lib in [np, pd, gpd, db, mc]:
-    print(f"{lib.__name__}: {lib.__version__}")
-```
-
-##### 2. Setting File Parameters 
-
-```{python}
-# setting parameters for data file 
-
-# set up for repro
-## change ymd to run analysis on new inside airbnb release 
-ymd  = '20260917'
-city = 'London'
-host = 'https://orca.casa.ucl.ac.uk'
-
-# url from parameters 
-url  = f'{host}/~jreades/data/{ymd}-{city}-listings.csv.gz'
-cal_url = f'{host}/~jreades/data/{ymd}-{city}-calendar.csv.gz'
-rev_url = f'{host}/~jreades/data/{ymd}-{city}-reviews.csv.gz'
-
-## earlier listings on orca for time series graph 
-snapshot = ['20160202', '20191100', '20201100', '20211100', '20220910',
-             '20230906', '20240614', '20250615', '20260917']
-
-# external data, hosted on our github repo (see ext/SOURCES.md for source info) 
-gh = 'https://github.com/RadhikaPandeUCL/FSDS-Final-Assessment/blob/main/ext'
-
-## geog/admin boundary data and pop data 
-boros_url = 'https://github.com/jreades/fsds/blob/master/data/src/Boroughs.gpkg?raw=true'
-msoa_url  = f'{gh}/MSOA_2021_BGC.zip?raw=true' # 2021 msoa boundaries
-pop_url   = f'{host}/~jreades/data/sapemsoaquinaryagetablefinal.xlsx' # already in 2021 msoa
-
-# ?raw=true basically just gives us the file's actual contents and not everything else on the github page
-dwellings_src = f'{gh}/LiveTable125.ods?raw=true'     # total dwellings by borough by year
-# dwellings100_src = f'{gh}/LiveTable100.ods?raw=true'  # dwellings by tenure by boroguh-- I DONT THINK WE NEED THIS
-tenure_src = f'{gh}/TS054-2021-4.csv?raw=true'        # census 2021 hh by tenure
-## rent_src = f'{gh}/popr_local.xlsx?raw=true'           # price index of private rents-- NEED NEW DATASET
-## hh21_src = f'{gh}/TS041_households_MSOA.csv?raw=true' #census 2021 hh by msoa-- ODNT THINK WE NEED
-
-# set up relative paths so qmd can run on any laptop 
-rdir = Path('data/raw') # raw downloads
-cdir = Path('data/clean') # cleaned & tidied data
-gdir = Path('data/geo') # spatial data, boundaries
-idir = Path('img') # saved figures/maps/charts
-
-# create folders if missing on os (it wont give error if they already exist)
-## set up mkdir but then looping over the list
-for d in [rdir, cdir, gdir, idir]:
-    d.mkdir(parents=True, exist_ok=True)
-```
-##### 3. Dictionary of Analytical Decisions
-
-```{python}
-# dirtionary of choices/decisions 
-## need to come back and update with all of decisions, ie thresholds, review rate, etc
-cfg = dict(
-    # defining the population
-    room_type = 'Entire home/apt',
-    min_reviews_ltm = 1, # active defined as this many reviews in last 12 months 
-    active_days = 365, # some of the old snpashots dont have ltm 
-    
-    # essential --> rows missing any of these are dropped 
-    essential = ['id','host_id','latitude','longitude',
-                 'room_type','last_review','estimated_occupancy_l365d'],
-
-    price_max = 2000, # flag night prices above this to check
-    multi_threshold = 2, # hosts with >= this many entire home listings
-
-    # scale & concentration 
-    growth_from = '20160202', # oldest/base snapshot for looking at growth 
-    top_10 = 0.10, # listings in top 10%
-
-    # compliance: 90 day rule
-    limit = 90, 
-
-    # external data 
-    london_code = 'E12000007', # london code 
-    
-    # reproducibility 
-    seed = 42, # for anything random ## https://www.w3schools.com/python/ref_random_seed.asp
-)
-```
-##### 4. Testing switch
-
-```{python}
-# setting testing mode 
-
-## if testing = True: only first 10,000 rows are laoded -- just for quick looks-- not valid for report!
-## if testing = False: full data -- we need to have it set to false when doing stuff for the actual report
-testing = False
-
-if testing:
-    pfx = 'test_'   # label testing outputs so we can see which results are valid
-    print("Testing Mode is on: results not valid for report")
-
-else:
-    pfx = ''
-    print("Testing Mode is off: results ARE valid for report")
-```
-
-#### Scale
-
+## Scale 
 33,402 active entire-home listings in london 
 
 x% change since 2016, but growth not stead?: sharp fall during COVID-19, then recovered pre-pandemic levels 
+
+compare with earlier estimtaes 
+
+verdict: met or not met city wide 
+figure: trend chart -- caption!
+
+## Concentration
+- numebrs on top boroguhs, top 3 boroughs of growth since 2016
+- note city of london is tiny
+- literature: clustering in central, flat heavy, etc
+- verdict: met in central boroguhs?
+- figure: brooguh map-- caption
 
 x active entire homes per 1,000 dwellings, roughly 1 in x homes 
 London private rents rose x% over the same period 
@@ -1226,25 +1144,77 @@ Citywide, Airbnb is/is not a meaningful share of housing stock, so the scale con
 
 Any case for Airbnb being out of control must rest on concentration, not total numbers 
 
+# Are the rules working, and is it causing harm?
+## Compliance 
+### Existing Policy and Frameowrk 
+- what previous rules/policies are set up?
+- numnbers: over 90 estimtaed nights, open 90+ days
+- sensitivity: share at >120 nights shows the findings holds at a structer threshold
+- caveats: occupancy is modelled from reviws, some hosts have permission
+- why enforcement fails-- no notification system, platform data limits, relisting to avoid airbnb cap
+- verdict:
+- figure: compliance map 
 
-#### Concentration
 
-#### Compliance
+## Harm 
+- rents up number
+- bororugh ocrrelation --> negative, driven by 3 central bnrooughs that started expensive
+- weight both sides-- small and local effects vs real harm
+- non rent harms -- loss of nieghbors /commuinty
+- crime association
+- demand is inelastic
+- verdict:
 
-#### Harm
+# Overall Answer to Q1: eg not out of control city wide but def in specific areas/boroughs 
+
+# Who is behind it? 
+
+## defining a professional landlord? 
+- open 270+ days and booked >90 nights --? explain why (open ncalnedar = intent, bookings = actual use)
+- create a flow chart ot include how we defined it? 
+
+## why do we have issues with professional landlords
+
+## how many are there 
+
+## explain data wrangling, the assumptions we made 
+- explain the sensitivity-- the diff thresholds like 365 days vs 270
+- numbers: strict hosts, broad hosts
+- concentration: t_big_hosts hosts with 10+ homes run t_big_hosts_pct of professional homes; most professional hosts have 1 homes
+- commerical weight: t_prof_nights of nights (more reliable than the revenueshare because revenue is missing for more non-professional homes
+- incentive: reveneue: revenue = t_rev_x_rent_min–t_rev_x_rent_max × a year's rent (gross, before costs)
+- multi-listing hosts take a disproportionate share (Cox & Slee 2016); professionalisation trend (Kirchner & Pohl 2024)
+- visual needed? 
 
 
+# Opposition's Proposal 
 
-## How many professional landlords are there?
+## How many properties?
+
+## Pros and cons? 
+- make a little table?
+- who are the winenrs and losers? unintended consequences? distirbution? national short let register is planned right?
 
 ## How many properties would be affected by the opposition’s proposal?
 
 ## What are the likely pros and cons of the opposition’s proposal (for the Mayor, for residents, and for the city)?
 
-## Can the story be reframed as a positive one about social mobility or housing opportunity?
+# Recommendations 
+## Reframe
+- who do we want to protext? london homes for londoners and protext ordinary hosts who use airbnb to afford living here
+- draw line between occassional and professiona letting
+- laws: subletting osicla housing is illegal -- osical housing drauf?
 
-# Analysis
+## Final Recommendations 
+- bullet points
 
+
+# Data Analysis: Confidence and Context
+- go over how confident we are on certain things -- transparency, data justice bit from rubric
+- table of assumptions? why we made it? how it changes if wrong?
+- eg. active, nights, professionla, airbnb only, borugh level rents
+- confidence statement per thing anlayzed? like high confindece on scale, low on rent effects
+- fata justice: data is controlled by platform, policy to make airbnb data more transparent? invest/fund bettter more transprent data collection at gov level? displaced renters dont appear in ti, registration/data sharing raises privacy issues 
 
 ## Data Sources:
 For external data sources, see SOURCES.md (http://localhost:8888/lab/tree/work/Documents/CASA/CASA0013_FSDS/final_assessment/FSDS-Final-Assessment/ext/SOURCES.md) 
