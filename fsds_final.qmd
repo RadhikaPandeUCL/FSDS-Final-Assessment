@@ -1033,6 +1033,8 @@ t_price_missing   = f"{ae_homes_na['price']:.0f}%" # percent of active entire ho
 t_growth_x        = f"{trend.n.iloc[-1] / trend.n.iloc[0]:.1f}" #how many times larger the number of active entire homes is now than in feb 2016
 t_ldn_per1000     = f"{london_per_1000:.1f}" # active entire homes per 1000 homes across lon
 t_one_in_x        = f"{london_one_in:.0f}" # 1 in x homes is active airbnb entire home
+t_ldn_pct_stock = f"{100 * res.active_entire.sum() / res.dwellings.sum():.1f}%"
+t_ldn_dwell     = f"{res.dwellings.sum():,.0f}"
 
 # --- concentration ---
 t_top_boro        = conc.borough.iloc[0] #borough w most airbnbs per 1000 homes
@@ -1148,7 +1150,7 @@ Recent numbers are flat, rather than rising fast. Additionally, the sharp fall a
 
 These figures are a conservative count. Our definitions require a review in the past year, so it leaves out newer listings and stays where guests left no review. It also only covers AirBnb, not other platforms like Booking.com. 
 
-Verdict: Active entire homes make up under 1% of London’s homes, and their number has been relatively flat for the last two years. That is not a large enough share for Airbnb to be deemed “out of control” across the city. 
+**Verdict: Active entire homes make up under 1% of London’s homes, and their number has been relatively flat for the last two years. That is not a large enough share for Airbnb to be deemed “out of control” across the city. **
 
 
 ## Concentration
