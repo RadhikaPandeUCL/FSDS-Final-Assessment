@@ -1041,12 +1041,6 @@ t_top_boro        = conc.borough.iloc[0] #borough w most airbnbs per 1000 homes
 t_top_boro_1in    = f"{conc.one_in_x.iloc[0]:.0f}" # in that bor, 1 in x homes is active airbnb
 t_top10_share     = f"{conc.cum_share.iloc[9]:.0f}%" # share of longon's active entire homes founds in 10 densest bor
 t_top3_growth     = f"{top3_share:.0f}%" # share of london's net growth since 2016 that came from just the 3 boroughs
-t_top4_share  = f"{conc.cum_share.iloc[3]:.0f}%"  # percent of listings in the top 4 densest boros
-t_top4_dwell  = f"{conc.cum_dwell.iloc[3]:.0f}%"  # pecent of london homes in same 4 boros
-t_top10_dwell = f"{conc.cum_dwell.iloc[9]:.0f}%"  # percent of homes in the top 10 
-t_top3_dwell = f"{100 * top3.dwellings.sum() / conc.dwellings.sum():.0f}%"         # % of london homes in these 3
-t_top3_2016  = f"{100 * top3.n_2016.sum() / res.n_2016.sum():.0f}%"                # their share of listings in feb 2016
-t_top3_2026  = f"{100 * top3.active_entire.sum() / res.active_entire.sum():.0f}%"  # their share in sept 2026
 
 # --- compliance -----
 t_pct_over90      = f"{pct_over90:.0f}%" # estimated let 90+ nights in last 12 months
@@ -1160,18 +1154,71 @@ These figures are a conservative count. Our definitions require a review in the 
 
 
 ## Concentration
-- numebrs on top boroguhs, top 3 boroughs of growth since 2016
-- note city of london is tiny
-- literature: clustering in central, flat heavy, etc
-- verdict: met in central boroguhs?
-- figure: brooguh map-- caption
 
-x active entire homes per 1,000 dwellings, roughly 1 in x homes 
-London private rents rose x% over the same period 
+```{python]
+#| label: fig-conc-map
+#| fig-cap: "Active entire-home Airbnb listings per 1,000 dwellings by London borough, September 2026. Classes use natural breaks (Fisher-Jenks), which group boroughs with similar values. Sources: Inside Airbnb; MHCLG Live Table 125 (2025, provisional)."
+#| fig-pos: "H"
+### Borough concentration map (standardised by dwellings)
+def boro_map(df, col, title, legend_title, fname, k=5, cmap='Blues'):
+    """Quantile choropleth by borough. df needs boro_code + col."""
+    m = boros[['boro_code', 'geometry']].merge(df[['boro_code', col]], on='boro_code')
+    fig, ax = plt.subplots(figsize=(10, 8))
+    
+    # using natural breaks instead of quantiles to better show gap ebtween top 3 and every other borough
+    m.plot(column=col, scheme='FisherJenks', k=k, cmap=cmap, edgecolor='white', linewidth=0.5,
+           legend=True, legend_kwds={'title': legend_title, 'loc': 'lower left'}, ax=ax)
 
-Citywide, Airbnb is/is not a meaningful share of housing stock, so the scale conditions is (met/not met)
+    # dissolve boro to create outline of london
+    boros.dissolve().boundary.plot(ax=ax, color='grey', linewidth=0.8)
+    
+    ax.set_axis_off()
+    ax.set_title(title)
+    plt.tight_layout()
+    plt.savefig(idir / fname, dpi=150)
+    plt.show()
 
-Any case for Airbnb being out of control must rest on concentration, not total numbers 
+boro_map(res, 'per_1000', "Concentration of active entire Airbnb homes by London borough",
+         "Active entire homes per 1,000 dwellings", 'concentration_map_per1000.png')
+
+# Need to figure how to add OSM/make it interactive, I tried some solutions but it is saying access blocked
+```
+
+Airbnb is concentrated in a small number of central boroughs (@fig-conc-map). Across London there are `{python} t_ldn_per1000` active entire homes per 1,000 dwellings. The City of London, Westminster, and Kensington and Chelsea each have between 35 and 41, four to five times the London average (@fig-conc-top10). In `{python} t_top_boro`, 1 in `{python} t_top_boro_1in` homes is an active Airbnb, and in Westminster 1 in 25. On the other side, Havering has 1.2 per 1,000, or 1 in 835 homes. The ten densest boroughs, all in inner London, hold `{python} t_top10_share` of London's active entire homes. Measured as reviews per km² [@quattrone2016], it is highest in Westminster (3,439) and Kensington and Chelsea (3,175), about twice Camden's level (1,607).
+
+```{python}
+#| label: fig-conc-top10
+#| fig-cap: "The ten London boroughs with the most active entire-home Airbnb listings per 1,000 dwellings, September 2026. The dashed line shows the London average. Sources: Inside Airbnb; MHCLG Live Table 125 (2025, provisional)."
+#| fig-pos: "H"
+###i. Active entire homes: count, per 1,000 dwellings, and rank
+# AirBnB offerings per area: count by borough, normalised by dwellings (Quattrone et al., 2016, p 1387)
+conc = res.sort_values('per_1000', ascending=False).reset_index(drop=True)
+conc['rank'] = conc.index + 1
+conc['share_of_london'] = 100 * conc['active_entire'] / conc['active_entire'].sum() # This is still using 2026 data, do we do this using 2025? 
+conc['cum_share']       = conc['share_of_london'].cumsum()
+
+top10 = conc.head(10)
+fig, ax = plt.subplots(figsize=(8, 5))
+ax.barh(top10['borough'][::-1], top10['per_1000'][::-1], color='darkblue')
+ax.axvline(london_per_1000, color='grey', ls='--', lw=1)  # london avg for comparing
+ax.set_xlabel("Active entire homes per 1,000 dwellings")
+ax.set_title("Top 10 boroughs by Airbnb concentration")
+ax.grid(axis='x', alpha=0.3)
+plt.tight_layout()
+plt.savefig(idir / 'concentration_top10.png', dpi=150)
+plt.show()
+```
+
+Since 2016, the gap has widened. Westminster, Kensington and Chelsea, and Camden account for `{python} t_top3_growth` of London's net growth, and their density rose the most, by 24, 20 and 14 homes per 1,000. Airbnb has also spread outwards: in Barnet, listings rose from 69 to 838. But that growth started from a very low base, and outer boroughs remain well below the London average.
+
+Four caveats apply:
+
+- **Borough averages hide local hotspots.** London Councils found one block where 115 of 117 flats were short-term lets [@londoncouncils2020], so concentration within individual neighbourhoods is likely to be far higher than borough figures suggest.
+- **The City of London's figure is unreliable.** It has only 318 listings and 7,770 homes, so a small change in either can shift its rate considerably. Westminster gives a more reliable picture.
+- **Our figures include social housing,** which tenants cannot legally sublet. In inner boroughs with a lot of social housing, Airbnb's share of private homes is likely to be higher than these figures suggest.
+- **Reviews give only a rough picture of demand,** because not every guest leaves one.
+
+**Verdict: met in central boroughs.** Airbnb takes up a meaningful share of homes in the City of London, Westminster, and Kensington and Chelsea, and to a lesser extent in Camden. Across most of London, it does not.
 
 ## Compliance 
 ### Existing Policy and Frameowrk 
