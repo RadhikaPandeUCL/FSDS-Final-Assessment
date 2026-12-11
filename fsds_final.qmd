@@ -1018,27 +1018,37 @@ bt.to_parquet(cdir / 'prof_rev_rent_pay_boro.parquet', index=False)
 #| output: false
 # *********************************************************************
 # G) STATS: every number that we may want to reference in the write up 
-#### TO DO: ADD FOR Q3 AND Q4!!
 #*********************************************************************
 prof_s = ae_homes[ae_homes.prof_strict]
 prof_b = ae_homes[ae_homes.prof_broad]
 prof_nights_share = prof_s.estimated_occupancy_l365d.sum() / ae_homes.estimated_occupancy_l365d.sum() * 100
 
-t_total_listings  = f"{total_listings:,}"
-t_pct_entire      = f"{pct_entire:.0f}%"
-t_ae_homes        = f"{len(ae_homes):,}"
-t_price_missing   = f"{ae_homes_na['price']:.0f}%"
-t_growth_x        = f"{trend.n.iloc[-1] / trend.n.iloc[0]:.1f}"
-t_ldn_per1000     = f"{london_per_1000:.1f}"
-t_one_in_x        = f"{london_one_in:.0f}"
-t_top_boro        = conc.borough.iloc[0]
-t_top_boro_1in    = f"{conc.one_in_x.iloc[0]:.0f}"
-t_top10_share     = f"{conc.cum_share.iloc[9]:.0f}%"
-t_top3_growth     = f"{top3_share:.0f}%"
-t_pct_over90      = f"{pct_over90:.0f}%"
-t_pct_cal_over90  = f"{pct_cal_over90:.0f}%"
-t_ldn_rent_pct    = f"{ldn_pct:.0f}%"
-t_r               = f"{r_pearson:.2f}"
+# -----data------
+t_total_listings  = f"{total_listings:,}" # all listings in sep 2026 snapshot (all room types, active or not) 
+t_pct_entire      = f"{pct_entire:.0f}%" # share of all active listings that are entire homes
+t_ae_homes        = f"{len(ae_homes):,}" # numb of active entire homes **this is our pop**
+t_price_missing   = f"{ae_homes_na['price']:.0f}%" # percent of active entire homes w no listed price
+
+# -----scale -----
+t_growth_x        = f"{trend.n.iloc[-1] / trend.n.iloc[0]:.1f}" #how many times larger the number of active entire homes is now than in feb 2016
+t_ldn_per1000     = f"{london_per_1000:.1f}" # active entire homes per 1000 homes across lon
+t_one_in_x        = f"{london_one_in:.0f}" # 1 in x homes is active airbnb entire home
+
+# --- concentration ---
+t_top_boro        = conc.borough.iloc[0] #borough w most airbnbs per 1000 homes
+t_top_boro_1in    = f"{conc.one_in_x.iloc[0]:.0f}" # in that bor, 1 in x homes is active airbnb
+t_top10_share     = f"{conc.cum_share.iloc[9]:.0f}%" # share of longon's active entire homes founds in 10 densest bor
+t_top3_growth     = f"{top3_share:.0f}%" # share of london's net growth since 2016 that came from just the 3 boroughs
+
+# --- compliance -----
+t_pct_over90      = f"{pct_over90:.0f}%" # estimated let 90+ nights in last 12 months
+t_pct_cal_over90  = f"{pct_cal_over90:.0f}%" # share w cals open for 90+ days in next year --> intent to let, not actual bookings!
+
+# ----harm---
+t_ldn_rent_pct    = f"{ldn_pct:.0f}%"  # rise in lond avg monthly rent (feb 2016 - sept 26)
+t_r               = f"{r_pearson:.2f}" # across the broroughs, did rents rise faster where airbnb grew fastres? (-1 to +1, closer to 0 = no link)
+
+# ---professional landlords----
 t_prof_strict     = f"{prof_s.host_id.nunique():,}"
 t_prof_broad      = f"{prof_b.host_id.nunique():,}"
 t_prof_homes      = f"{len(prof_s):,}"
