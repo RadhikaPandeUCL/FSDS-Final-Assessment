@@ -1098,39 +1098,23 @@ Airbnb is a short-term letting platform. Originally designed so travellers could
 
 ## Working Definitions
 
-### How do we define "Out of Control"?  
-**“Out of control”** is a political phrase rather than an analytical one, so answering whether AirBnB is 'out of control' requires a working definition. **We define Airbnb as out of control where entire homes are let beyond London’s 90-night limit at a scale that removes housing from the long-term rental market and harms local residents.** 
+### Defining "Out of Control"  
+The opposition calls AirBnB “out of control” but doesn’t say what that means. Because this phrase is political rather than analytical, use this working definition:
 
-This focuses the analysis on active entire-home listings, since these, unlike private rooms, represent dwellings withdrawn from long-term letting. We test this definition against four conditions: 
-1) scale,
-2) concentration,
-3) compliance and
-4) harm.
+**Airbnb is out of control where entire homes are let beyond London’s 90-night limit on a scale that takes housing off the long-term rental market and harms local residents.** 
 
-For each, we ask whether the condition is met across London as a whole, met only in particular areas, or not met. This allows a more precise answer than a simple yes or no, and reflects the possibility that Airbnb may be a modest presence citywide while dominating specific neighbourhoods. 
+As a result, we focus on active entire-home listings. Unlike private rooms, these are homes that have been taken out of long-term letting. This approach most likely understates the problem, because some hosts let a whole flat room by room, and those rooms are listed as private rooms.
 
+We test the definition against four conditions: 
+1) Scale: Are AirBnB listings a meaningful share of London’s housing stock? 
+2) Concentration: Where are they clustered, and how does that affect local residents? 
+3) Compliance: How many entire homes are let for more than 90 nights a year?[^1]
+4) Harm: How many homes have been lost to the long-term rental market? 
 
+[^1]: In London, an entire home can be used as a short-term let for up to 90 nights in a single calendar year without planning permission. Beyond that, the owner needs permission from the local borough (Source). Our data cannot show which listings have planning permission, so we report homes let beyond 90 nights rather than non-compliant home. 
 
-### What is a professional landlord? 
-There is also no legal definition of a "professional landlord" so this is something we had to define ourselves. To find how many professional landlords there are in London, we first thought to look at active entire homes listed as open for 365 days of the year, as this meant someone was renting out a whole home they were not themselves living in. However we quickly realised 365 days is far too strict as many block days out for maintenance / cleaning of the property or for personal use. So after some data exploration of different rules of defining a professional landlord icluding checking it was booked more than 90 nights (the legal limit), we ended up with a broad and strict definition. Our main definition of a professional landlord on Airbnb is someone with an entire home available for 270+ days and is booked more than 90 nights a year. The open calendar shows they intend to let it year-round, and the bookings show it’s actually being used commercially. 
+For each condition, we ask whether it is met across London, met only in certain areas, or not met. This gives a more precise answer than yes or no. It also allows for a likely finding: Airbnb may be a modest presence citywide but dominant in particular neighbourhoods. 
 
-
-## Data and Approach 
-### Data Provided 
-
-
-### External Data Sourced
-
-### Limitations of Data 
-
-### Data Cleaning 
-
-We use Inside Airbnb’s London snapshot scrapped on 17 September 2026, alongside eight earlier snapshots from February 2016 onwards to trace change over time. The September 2026 snapshot contains 91,954 listings. Of these, 61.074 (66.4%) are entire homes, 30,471 (33.1%) private rooms, and 409 hotel or shared rooms. Only 47,121 listings (51.2%) are active, defined as having at least one review in the previous twelve months. Active entire homes number 33,402, which is 70.9% of active listings and 36.3% of all listings. THe rest of this analysis considers these 33.402 homes only. None had to be dropped for missing essential fields, though 16.6% have no listed price 
-
-To put listings in context, we join them to Census 2021 counts of dwellings and private rented households, borough and MSOA boundaries, and borough-level private rent data. Following Quattrone et al. (2016, p.1387), we normalise counts by the number of dwellings and residents in each area, since raw counts largely reflect the size of a borough rather than the intensity of Airbnb within it. 
-
-# How big is Airbnb, and where is it? 
-<!--  answers q1: scale and concentration  -->
 
 ## Scale 
 33,402 active entire-home listings in london 
@@ -1156,7 +1140,6 @@ Citywide, Airbnb is/is not a meaningful share of housing stock, so the scale con
 
 Any case for Airbnb being out of control must rest on concentration, not total numbers 
 
-# Are the rules working, and is it causing harm?
 ## Compliance 
 ### Existing Policy and Frameowrk 
 - what previous rules/policies are set up?
@@ -1169,6 +1152,7 @@ Any case for Airbnb being out of control must rest on concentration, not total n
 
 
 ## Harm 
+### State of Housing in London
 - rents up number
 - bororugh ocrrelation --> negative, driven by 3 central bnrooughs that started expensive
 - weight both sides-- small and local effects vs real harm
@@ -1179,11 +1163,13 @@ Any case for Airbnb being out of control must rest on concentration, not total n
 
 # Overall Answer to Q1: eg not out of control city wide but def in specific areas/boroughs 
 
-# Who is behind it? 
+# Enforcing Regulation 
 
-## defining a professional landlord? 
+## What is a professional landlord? 
 - open 270+ days and booked >90 nights --? explain why (open ncalnedar = intent, bookings = actual use)
-- create a flow chart ot include how we defined it? 
+- create a flow chart ot include how we defined it?
+
+There is also no legal definition of a "professional landlord" so this is something we had to define ourselves. To find how many professional landlords there are in London, we first thought to look at active entire homes listed as open for 365 days of the year, as this meant someone was renting out a whole home they were not themselves living in. However we quickly realised 365 days is far too strict as many block days out for maintenance / cleaning of the property or for personal use. So after some data exploration of different rules of defining a professional landlord icluding checking it was booked more than 90 nights (the legal limit), we ended up with a broad and strict definition. Our main definition of a professional landlord on Airbnb is someone with an entire home available for 270+ days and is booked more than 90 nights a year. The open calendar shows they intend to let it year-round, and the bookings show it’s actually being used commercially. 
 
 ## why do we have issues with professional landlords
 
@@ -1230,3 +1216,11 @@ Any case for Airbnb being out of control must rest on concentration, not total n
 
 ## Data Sources:
 For external data sources, see SOURCES.md (http://localhost:8888/lab/tree/work/Documents/CASA/CASA0013_FSDS/final_assessment/FSDS-Final-Assessment/ext/SOURCES.md) 
+
+
+
+### Data Cleaning -- i think we should make sure this is reflected in code comments to save on word count in the briefing 
+
+We use Inside Airbnb’s London snapshot scrapped on 17 September 2026, alongside eight earlier snapshots from February 2016 onwards to trace change over time. The September 2026 snapshot contains 91,954 listings. Of these, 61.074 (66.4%) are entire homes, 30,471 (33.1%) private rooms, and 409 hotel or shared rooms. Only 47,121 listings (51.2%) are active, defined as having at least one review in the previous twelve months. Active entire homes number 33,402, which is 70.9% of active listings and 36.3% of all listings. THe rest of this analysis considers these 33.402 homes only. None had to be dropped for missing essential fields, though 16.6% have no listed price 
+
+To put listings in context, we join them to Census 2021 counts of dwellings and private rented households, borough and MSOA boundaries, and borough-level private rent data. Following Quattrone et al. (2016, p.1387), we normalise counts by the number of dwellings and residents in each area, since raw counts largely reflect the size of a borough rather than the intensity of Airbnb within it. 
