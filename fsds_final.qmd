@@ -1041,6 +1041,12 @@ t_top_boro        = conc.borough.iloc[0] #borough w most airbnbs per 1000 homes
 t_top_boro_1in    = f"{conc.one_in_x.iloc[0]:.0f}" # in that bor, 1 in x homes is active airbnb
 t_top10_share     = f"{conc.cum_share.iloc[9]:.0f}%" # share of longon's active entire homes founds in 10 densest bor
 t_top3_growth     = f"{top3_share:.0f}%" # share of london's net growth since 2016 that came from just the 3 boroughs
+t_top4_share  = f"{conc.cum_share.iloc[3]:.0f}%"  # percent of listings in the top 4 densest boros
+t_top4_dwell  = f"{conc.cum_dwell.iloc[3]:.0f}%"  # pecent of london homes in same 4 boros
+t_top10_dwell = f"{conc.cum_dwell.iloc[9]:.0f}%"  # percent of homes in the top 10 
+t_top3_dwell = f"{100 * top3.dwellings.sum() / conc.dwellings.sum():.0f}%"         # % of london homes in these 3
+t_top3_2016  = f"{100 * top3.n_2016.sum() / res.n_2016.sum():.0f}%"                # their share of listings in feb 2016
+t_top3_2026  = f"{100 * top3.active_entire.sum() / res.active_entire.sum():.0f}%"  # their share in sept 2026
 
 # --- compliance -----
 t_pct_over90      = f"{pct_over90:.0f}%" # estimated let 90+ nights in last 12 months
