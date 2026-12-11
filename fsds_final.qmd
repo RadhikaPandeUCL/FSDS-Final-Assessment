@@ -1044,7 +1044,14 @@ t_top3_growth     = f"{top3_share:.0f}%" # share of london's net growth since 20
 
 # --- compliance -----
 t_pct_over90      = f"{pct_over90:.0f}%" # estimated let 90+ nights in last 12 months
+t_n_over90        = f"{n_over90:,}" #number of active entire homes estimated ot be booked more than 90 nigths
+t_pct_over120  = f"{(comp.estimated_occupancy_l365d > 120).mean() * 100:.0f}%"   # percent of active entire homes estimated over 120 nights
 t_pct_cal_over90  = f"{pct_cal_over90:.0f}%" # share w cals open for 90+ days in next year --> intent to let, not actual bookings!
+t_pct_over180  = f"{(comp.estimated_occupancy_l365d > 180).mean() * 100:.0f}%"   # % estimated over 180 nights
+t_comp_hi_boro = boro_comp.borough.iloc[0]                # borough with the highest percent over 90 nights (Westminster-- from table)
+t_comp_hi_pct  = f"{boro_comp.pct_over90.iloc[0]:.0f}%"   # that borough's % over 90 nights-- from table 
+t_comp_lo_boro = boro_comp.borough.iloc[-1]               # borough with the lowest % over 90 nights-- from table
+t_comp_lo_pct  = f"{boro_comp.pct_over90.iloc[-1]:.0f}%" # that borough's % over 90 nights 
 
 # ----harm---
 t_ldn_rent_pct    = f"{ldn_pct:.0f}%"  # rise in lond avg monthly rent (feb 2016 - sept 26)
@@ -1130,7 +1137,6 @@ London has `{python} t_ae_homes` active entire-home listings, making up `{python
 trend = ae_hist.groupby(['year', 'asof'])['n'].sum().reset_index()
 print(trend)
 
-## Can change the design later based on consenus, have just put up a simple one for now
 fig, ax = plt.subplots(figsize=(10, 5))
 ax.plot(trend['asof'], trend['n'], color='darkblue', marker='o', lw=2)
 ax.set_title("Growth in active entire homes over the years")
@@ -1213,7 +1219,7 @@ Since 2016, the gap has widened. Westminster, Kensington and Chelsea, and Camden
 
 Four caveats apply:
 
-- **Borough averages hide local hotspots.** London Councils found one block where 115 of 117 flats were short-term lets [@londoncouncils2020], so concentration within individual neighbourhoods is likely to be far higher than borough figures suggest.
+- **Borough averages hide local hotspots.** In 2023, one Westminster block has more than 90% of its 118 flats listed on short-term letting platforms [@gla2023stl]. Concentration within individual neighbourhoods is likely to be far higher than borough figures suggest.
 - **The City of London's figure is unreliable.** It has only 318 listings and 7,770 homes, so a small change in either can shift its rate considerably. Westminster gives a more reliable picture.
 - **Our figures include social housing,** which tenants cannot legally sublet. In inner boroughs with a lot of social housing, Airbnb's share of private homes is likely to be higher than these figures suggest.
 - **Reviews give only a rough picture of demand,** because not every guest leaves one.
@@ -1222,13 +1228,47 @@ Four caveats apply:
 
 ## Compliance 
 ### Existing Policy and Frameowrk 
-- what previous rules/policies are set up?
-- numnbers: over 90 estimtaed nights, open 90+ days
-- sensitivity: share at >120 nights shows the findings holds at a structer threshold
-- caveats: occupancy is modelled from reviws, some hosts have permission
-- why enforcement fails-- no notification system, platform data limits, relisting to avoid airbnb cap
-- verdict:
-- figure: compliance map 
+Since 2015, Londoners can let an entire home short-term for up to 90 nights per calendar year without planning permission. Beyond that, they need permission from their borough [@gla_stl]. This limit counts nights across all platforms, not just Airbnb. Since 2017, Airbnb has automatically blocked bookings on London entire homes once they reach 90 nights in a calendar year, unless the host tells Airbnb they have permission [@airbnb2017cap]. If the law and Airbnb's cap both worked, almost no Airbnb homes would be let for more than 90 nights, but our data suggests otherwise. 
+
+
+### How many homes go over?
+An estimated `{python} t_n_over90` active entire homes (`{python} t_pct_over90`) were booked for more than 90 nights in the year to September 2026. Most of these homes are well over the limit, not just over it: `{python} t_pct_over120` were booked for more than 120 nights. Looking ahead, `{python} t_pct_cal_over90` of homes are open for more than 90 days in the coming year. This shows intent to let beyond the limit, though not actual bookings.
+
+
+```{python}
+#| label: fig-comp-map
+#| fig-cap: "Share of active entire-home Airbnb listings estimated to be booked for more than 90 nights in the 12 months to September 2026, by London borough. Source: Inside Airbnb (estimated occupancy)."
+#| fig-pos: "H"
+
+boro_comp_map = boros.merge(boro_comp, on='borough', how='left')
+
+f, ax = plt.subplots(1, 1, figsize=(8, 6))
+boro_comp_map.plot(column='pct_over90', ax=ax, legend=True, cmap='Reds')
+ax.set_title('% of active entire homes estimated over 90 nights')
+ax.axis('off')
+f.savefig(idir / 'compliance_pct_over90_map.png', dpi=150, bbox_inches='tight')
+plt.show()
+```
+Unlike concentration, this is not only a central London issue (@fig-comp-map). The share over 90 nights ranges from `{python} t_comp_lo_pct` in `{python} t_comp_lo_boro` to `{python} t_comp_hi_pct` in `{python} t_comp_hi_boro`, and outer boroughs such as Brent and Harrow rank close to center London. 
+
+
+These are homes *likely* to be over the limit, not confirmed breaches: 
+
+- Nights are inferred from reviews, assuming half of guests leave one [@insideairbnb]. The true figure could be higher or lower.
+- The limit resets each January, but our data runs September to September, so a compliant host could reach 180 nights. Even so, `{python} t_pct_over180` exceed 180, which is impossible without planning permission.
+- Some hosts have permission, and no public record shows who, so we cannot exclude them.
+- Nights let on other platforms are missed, so this understates the problem.
+  
+### Why enforcement fails
+The 90-night rule is a case of "regulated deregulation" [@ferreri2018]: it sets a limit but gives councils no practical way to enforce it.
+- **Councils are not told who is letting.** Hosts do not have to register, so councils have to piece together evidence from web scraping and official records [@ferreri2018].
+- **Listings are hard to link to real homes.** Platforms only show a rough location [@gla2020stl], but councils have to prove that a specific address was let for more than 90 nights in a calendar year [@hoc_cbp8395].
+- **The cap is easy to get around.** Hosts can relist a home with new photos or a different address, and platforms do not have to report homes that go over the limit [@gla2020stl]. Hosts can also switch to other platforms [@airbnb2023consult].
+- **Councils do not have enough staff.** London Councils describes enforcement as near-impossible [@londoncouncils2024]. Westminster has five officers dealing with more than 2,600 properties under investigation [@westminster2026].
+- **Breaking the rule pays.** Short-term letting only earns more than a long-term tenancy once a home is let for more than about 190 nights a year [@gla2020stl].
+- **A national register is planned** [@clf2024]. It will show which homes are being let, but not for how many nights.
+
+**Verdict: likely met across London, but unprovable.** About `{python} t_pct_over90` of active entire homes appear to be let beyond 90 nights, in every borough, not just the centre. The data cannot prove any single breach, and nor can councils. The rule exists, but in practice it cannot be enforced.
 
 
 ## Harm 
