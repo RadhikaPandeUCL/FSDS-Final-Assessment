@@ -1262,10 +1262,18 @@ These are homes *likely* to be over the limit, not confirmed breaches:
 ### Why enforcement fails
 The 90-night rule is a case of "regulated deregulation" [@ferreri2018]: it sets a limit but gives councils no practical way to enforce it.
 - **Councils are not told who is letting.** Hosts do not have to register, so councils have to piece together evidence from web scraping and official records [@ferreri2018].
+  
 - **Listings are hard to link to real homes.** Platforms only show a rough location [@gla2020stl], but councils have to prove that a specific address was let for more than 90 nights in a calendar year [@hoc_cbp8395].
+  
 - **The cap is easy to get around.** Hosts can relist a home with new photos or a different address, and platforms do not have to report homes that go over the limit [@gla2020stl]. Hosts can also switch to other platforms [@airbnb2023consult].
+
+
 - **Councils do not have enough staff.** London Councils describes enforcement as near-impossible [@londoncouncils2024]. Westminster has five officers dealing with more than 2,600 properties under investigation [@westminster2026].
+
+  
 - **Breaking the rule pays.** Short-term letting only earns more than a long-term tenancy once a home is let for more than about 190 nights a year [@gla2020stl].
+
+  
 - **A national register is planned** [@clf2024]. It will show which homes are being let, but not for how many nights.
 
 **Verdict: likely met across London, but unprovable.** About `{python} t_pct_over90` of active entire homes appear to be let beyond 90 nights, in every borough, not just the centre. The data cannot prove any single breach, and nor can councils. The rule exists, but in practice it cannot be enforced.
