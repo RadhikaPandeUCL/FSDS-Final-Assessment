@@ -1179,7 +1179,7 @@ def boro_map(df, col, title, legend_title, fname, k=5, cmap='Blues'):
     plt.show()
 
 boro_map(res, 'per_1000', "Concentration of active entire Airbnb homes by London borough",
-         "Active entire homes\nper 1,000 dwellings", 'concentration_map_per1000.png')
+         "Active entire homes per 1,000 dwellings", 'concentration_map_per1000.png')
 
 # Need to figure how to add OSM/make it interactive, I tried some solutions but it is saying access blocked
 ```
