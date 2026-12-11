@@ -1117,14 +1117,39 @@ For each condition, we ask whether it is met across London, met only in certain 
 
 
 ## Scale 
-33,402 active entire-home listings in london 
+London has `{python} t_ae_homes` active entire-home listings, making up `{python} t_pct_entire` of all active listings. This translates to `{python} t_ldn_per1000` per 1,000 dwellings, or 1 in every `{python} t_one_in_x` homes (`{python} t_ldn_pct_stock` of London’s `{python} t_ldn_dwell` dwellings). 
 
-x% change since 2016, but growth not stead?: sharp fall during COVID-19, then recovered pre-pandemic levels 
+``` {python}
+#| label: fig-scale-trend
+#| fig-cap: "Active entire-home Airbnb listings in London, February 2016 to September 2026. Source: Inside Airbnb."
+#| fig-pos: "H"
+### ii. Number of active entire homes on airbnb in London per year (2016-2026)
+# every point uses the same rule on its own snapshot (see ae_by_boro), so the line is comparable across years
+trend = ae_hist.groupby(['year', 'asof'])['n'].sum().reset_index()
+print(trend)
 
-compare with earlier estimtaes 
+## Can change the design later based on consenus, have just put up a simple one for now
+fig, ax = plt.subplots(figsize=(10, 5))
+ax.plot(trend['asof'], trend['n'], color='darkblue', marker='o', lw=2)
+ax.set_title("Growth in active entire homes over the years")
+ax.set_xlabel("Snapshot date")
+ax.set_ylabel("Number of active entire homes")
+ax.grid(alpha=0.3)
+fig.text(0.01, 0.01, "Active = at least one review in the 365 days before each snapshot. No 2017-18 snapshots; 2026 = Sept 2026 release.",
+         ha='left', va='bottom', fontsize=9, style='italic')
+plt.tight_layout(rect=[0, 0.04, 1, 1])
+plt.savefig(idir / 'scale_active_entire_trend.png', dpi=150)
+plt.show()
+```
 
-verdict: met or not met city wide 
-figure: trend chart -- caption!
+The number of active entire homes is `{python} t_growth_x` times what it was in February 2016 {insert the figure!}, but it has not grown steadily. It more than doubled by late 2019. It then fell around Covid, when the pandemic stopped travel. It recovered quickly, passing its pre-pandemic level, and has since leveled off. 
+
+Recent numbers are flat, rather than rising fast. Additionally, the sharp fall and rebound show how easily these homes move in and out of short-term letting. Part of the fall comes from our definition: fewer stays meant fewer reviews, so homes dropped out of the “active” count while still being listed. The data can’t show what happened to these homes. Some may have been left empty, owners may have moved in, and some may have been converted to long-term tenants. In Sydney, research found that many hosts switched to long-term letting during the pandemic, which pushed down local rent (source). However, it is clear that the overall pattern survived the pandemic shock, with levels surpassing pre-pandemic levels. 
+
+These figures are a conservative count. Our definitions require a review in the past year, so it leaves out newer listings and stays where guests left no review. It also only covers AirBnb, not other platforms like Booking.com. 
+
+Verdict: Active entire homes make up under 1% of London’s homes, and their number has been relatively flat for the last two years. That is not a large enough share for Airbnb to be deemed “out of control” across the city. 
+
 
 ## Concentration
 - numebrs on top boroguhs, top 3 boroughs of growth since 2016
