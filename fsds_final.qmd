@@ -1155,10 +1155,11 @@ These figures are a conservative count. Our definitions require a review in the 
 
 ## Concentration
 
-```{python]
+```{python}
 #| label: fig-conc-map
 #| fig-cap: "Active entire-home Airbnb listings per 1,000 dwellings by London borough, September 2026. Classes use natural breaks (Fisher-Jenks), which group boroughs with similar values. Sources: Inside Airbnb; MHCLG Live Table 125 (2025, provisional)."
 #| fig-pos: "H"
+
 ### Borough concentration map (standardised by dwellings)
 def boro_map(df, col, title, legend_title, fname, k=5, cmap='Blues'):
     """Quantile choropleth by borough. df needs boro_code + col."""
@@ -1181,7 +1182,6 @@ def boro_map(df, col, title, legend_title, fname, k=5, cmap='Blues'):
 boro_map(res, 'per_1000', "Concentration of active entire Airbnb homes by London borough",
          "Active entire homes per 1,000 dwellings", 'concentration_map_per1000.png')
 
-# Need to figure how to add OSM/make it interactive, I tried some solutions but it is saying access blocked
 ```
 
 Airbnb is concentrated in a small number of central boroughs (@fig-conc-map). Across London there are `{python} t_ldn_per1000` active entire homes per 1,000 dwellings. The City of London, Westminster, and Kensington and Chelsea each have between 35 and 41, four to five times the London average (@fig-conc-top10). In `{python} t_top_boro`, 1 in `{python} t_top_boro_1in` homes is an active Airbnb, and in Westminster 1 in 25. On the other side, Havering has 1.2 per 1,000, or 1 in 835 homes. The ten densest boroughs, all in inner London, hold `{python} t_top10_share` of London's active entire homes. Measured as reviews per km² [@quattrone2016], it is highest in Westminster (3,439) and Kensington and Chelsea (3,175), about twice Camden's level (1,607).
