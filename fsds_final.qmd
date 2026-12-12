@@ -657,7 +657,7 @@ print(f"2026: {london_per_1000:.1f} active entire homes per 1,000 dwellings")
 print(f"2026: 1 in {london_one_in:.0f} London homes is an active Airbnb entire home")
 
 # --- concentration: count, per 1,000 dwellings, and rank ---
-# AirBnB offerings per area: count by borough, normalised by dwellings (Quattrone et al., 2016, p 1387)
+# AirBnB offerings per area: count by borough, normalised by dwellings [@quattrone2016, p. 1387]
 conc = res.sort_values('per_1000', ascending=False).reset_index(drop=True)
 conc['rank'] = conc.index + 1
 conc['share_of_london'] = 100 * conc['active_entire'] / conc['active_entire'].sum()
@@ -1121,7 +1121,7 @@ print(t_prof_strict)
 **Harm**
 
 - **Rent rise across London since 2016:** `{python} t_ldn_rent_pct`
-- **Most homes let beyond 90 nights per 1,000 homes:** `{python} t_hot_1` (`{python} t_hot_1_n`)
+- **Most homes let beyond 90 nights per 1,000 homes:** `{python} t_harm1_1` (`{python} t_harm1_1_n`)
 
 **Professional landlords**
 
@@ -1227,7 +1227,7 @@ boro_map(res, 'per_1000', "Concentration of active entire Airbnb homes by London
 #| fig-cap: "The ten London boroughs with the most active entire-home Airbnb listings per 1,000 dwellings, September 2026. The dashed line shows the London average. Sources: Inside Airbnb; MHCLG Live Table 125 (2025, provisional)."
 #| fig-pos: "H"
 ###i. Active entire homes: count, per 1,000 dwellings, and rank
-# AirBnB offerings per area: count by borough, normalised by dwellings (Quattrone et al., 2016, p 1387)
+# AirBnB offerings per area: count by borough, normalised by dwellings [@quattrone2016, p. 1387]
 conc = res.sort_values('per_1000', ascending=False).reset_index(drop=True)
 conc['rank'] = conc.index + 1
 conc['share_of_london'] = 100 * conc['active_entire'] / conc['active_entire'].sum() # This is still using 2026 data, do we do this using 2025? 
@@ -1373,36 +1373,63 @@ There is also no legal definition of a "professional landlord" so this is someth
 - multi-listing hosts take a disproportionate share (Cox & Slee 2016); professionalisation trend (Kirchner & Pohl 2024)
 - visual needed? 
 
-
-# Opposition's Proposal 
-
-## How many properties?
-
-## Pros and cons? 
-- make a little table?
-- who are the winenrs and losers? unintended consequences? distirbution? national short let register is planned right?
-
 ## How many properties would be affected by the opposition’s proposal?
 
-## What are the likely pros and cons of the opposition’s proposal (for the Mayor, for residents, and for the city)?
+## Pros and cons? (for the Mayor, for residents, and for the city
+- make a little table?
+- who are the winenrs and losers? unintended consequences? distirbution? national short let register is planned right?
+- integrate social mobility into this!
+
 
 # Recommendations 
-## Reframe
-- who do we want to protext? london homes for londoners and protext ordinary hosts who use airbnb to afford living here
-- draw line between occassional and professiona letting
-- laws: subletting osicla housing is illegal -- osical housing drauf?
+## Final Recommendations
+Although we find that Airbnb is not out of control across London, it is concentrated in central boroughs, and the rules meant to control it are not working. Without better data and enforcement, it is likely to keep concentrating where housing pressure is already high.
 
-## Final Recommendations 
-- bullet points
-- only looking at active entire homes -- undercounting 
+The Mayor should back registration of all short-term letting hosts, across every platform, not just Airbnb. Future policy should make professional landlords pay more, but raising council tax may not be the right tool. Homes let this often are meant to pay business rates instead, and may qualify for small business rates relief [@gov_selfcatering]. Raising council tax could therefore miss the very landlords it aims to target.
+
+Any policy should aim to give:
+
+- **Councils** the data and funding to enforce existing rules, including the 90-night limit and the ban on subletting social housing.
+- **Residents** more homes kept for long-term renting, steadier rents, and neighbourhoods where people are not displaced by short lets.
+- **Hosts who let occasionally**, often to help afford London [@shabrina2022], fair treatment so they can keep using the platforms responsibly.
+
+To achieve this, we propose three phases:
+
+::: {.callout-note title="Phase 1: Close the data gap"}
+- Register all short-term letting hosts, building on the planned national register [@gov_letting].
+- Require platforms to share nights booked per address, and whether each home has planning permission to let beyond 90 nights.
+:::
+
+::: {.callout-note title="Phase 2: Target enforcement"}
+- Pilot 90-night enforcement in Westminster, Kensington and Chelsea, and Camden, starting with homes open 270+ days and booked beyond 90 nights.
+- Continue efforts to find and remove social housing let on Airbnb, which tenants are not allowed to sublet [@gov_airbnbfraud].
+:::
+
+::: {.callout-note title="Phase 3: Make professional lets pay their fair share"}
+- Make professional lets pay more whichever tax they fall under, for example by pressing government to limit business rates relief for short lets.
+- Set registration fees that rise with the number of homes a host runs, and use them to fund council enforcement.
+- Exempt occasional hosts, such as residents letting their home while on holiday, from extra charges.
+:::
+
+Above all, policy should protect homes for Londoners and the ordinary hosts who use Airbnb to afford living here.
+
+## Further Research
+
+- **Street-level effects.** Airbnb appears to raise rents slightly on average, more for one-bedroom flats [@chaudhary2021], and its effects on house prices may vary within boroughs [@todd2022].
+- **Other platforms**, which our data does not cover.
+- **Displaced renters**, who do not appear in platform data.
+- **Host earnings after costs.** Short lets only out-earn long-term renting above about 190 nights a year, and that is before cleaning, fees and empty nights [@gla2020stl]. In Sydney, when Covid cut short-term demand, many hosts switched to long-term letting, and rents in the busiest Airbnb areas fell by up to 7.1% [@knight2021]. Further research should test whether London saw the same effect.
+- **Privacy safeguards** for sharing registration data.
+- **Lessons from other cities'** registration and licensing schemes.
 
 ## Data Sources:
-For external data sources, see SOURCES.md (http://localhost:8888/lab/tree/work/Documents/CASA/CASA0013_FSDS/final_assessment/FSDS-Final-Assessment/ext/SOURCES.md) 
+- Listings and calendar: Inside Airbnb, September 2026, plus eight earlier snapshots from February 2016 [@insideairbnb_data]. 
+- Borough boundaries: FSDS module data [@fsds_boroughs]. 
+- Dwellings: MHCLG Live Table 125 [@mhclg_lt125]. 
+- Rents: ONS Price Index of Private Rents [@ons_pipr]. 
+- Pay: ONS ASHE Table 8 [@ons_ashe8]. 
+
+*Download dates and notes for each file are in `ext/SOURCES.md` in our GitHub repository.*
 
 
 
-### Data Cleaning -- i think we should make sure this is reflected in code comments to save on word count in the briefing 
-
-We use Inside Airbnb’s London snapshot scrapped on 17 September 2026, alongside eight earlier snapshots from February 2016 onwards to trace change over time. The September 2026 snapshot contains 91,954 listings. Of these, 61.074 (66.4%) are entire homes, 30,471 (33.1%) private rooms, and 409 hotel or shared rooms. Only 47,121 listings (51.2%) are active, defined as having at least one review in the previous twelve months. Active entire homes number 33,402, which is 70.9% of active listings and 36.3% of all listings. THe rest of this analysis considers these 33.402 homes only. None had to be dropped for missing essential fields, though 16.6% have no listed price 
-
-To put listings in context, we join them to Census 2021 counts of dwellings and private rented households, borough and MSOA boundaries, and borough-level private rent data. Following Quattrone et al. (2016, p.1387), we normalise counts by the number of dwellings and residents in each area, since raw counts largely reflect the size of a borough rather than the intensity of Airbnb within it. 
