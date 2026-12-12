@@ -1054,8 +1054,13 @@ t_comp_lo_boro = boro_comp.borough.iloc[-1]               # borough with the low
 t_comp_lo_pct  = f"{boro_comp.pct_over90.iloc[-1]:.0f}%" # that borough's % over 90 nights 
 
 # ----harm---
-t_ldn_rent_pct    = f"{ldn_pct:.0f}%"  # rise in lond avg monthly rent (feb 2016 - sept 26)
-t_r               = f"{r_pearson:.2f}" # across the broroughs, did rents rise faster where airbnb grew fastres? (-1 to +1, closer to 0 = no link)
+t_ldn_rent_pct = f"{ldn_pct:.0f}%"  # rise in lond avg monthly rent (feb 2016 - sept 26)
+t_r = f"{r_pearson:.2f}" # across the broroughs, did rents rise faster where airbnb grew fastres? (-1 to +1, closer to 0 = no link)
+t_ldn_rent_start = f"£{ldn_start:,.0f}"   # ldn avg monthly rent-- feb 2016
+t_ldn_rent_end = f"£{ldn_end:,.0f}"     # ldn avg monthly rent-- sep 2026
+t_faster = f"{faster}"  # number of boroughs where rents rose faster than london avg
+t_rho = f"{rho:.2f}" #spearman correlation-- airbnb growth vs rent growth 
+
 
 # ---professional landlords----
 t_prof_strict     = f"{prof_s.host_id.nunique():,}"
@@ -1281,6 +1286,11 @@ The 90-night rule is a case of "regulated deregulation" [@ferreri2018]: it sets 
 
 ## Harm 
 ### State of Housing in London
+
+<!--- @ Rosa-- state of housing---> 
+
+### Rents and Airbnb
+
 - rents up number
 - bororugh ocrrelation --> negative, driven by 3 central bnrooughs that started expensive
 - weight both sides-- small and local effects vs real harm
