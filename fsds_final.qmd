@@ -860,6 +860,18 @@ harm.to_parquet(cdir / 'harm_boro.parquet', index=False)
 dropped_b = res[~res['boro_code'].isin(harm['boro_code'])]
 assert harm['n_2026'].sum() + dropped_b['active_entire'].sum() == len(ae_homes), "harm does not reconcile to ae_homes"
 
+# --- rent change in pounds not just percent ---
+rent_chg['rent_abs_chg'] = rent_chg.rent_end - rent_chg.rent_start
+print(f"London: +£{ldn_end - ldn_start:,.0f} a month")
+print(rent_chg.sort_values('rent_abs_chg', ascending=False)[['borough', 'rent_abs_chg', 'rent_pct_chg']].head(5).to_string(index=False))
+
+# --- where is harm highest --> homes let beyond 90 nights per 1,000 dwellings, by borough
+harm1 = (boro_comp.merge(res[['borough', 'dwellings']], on='borough', how='left')
+                .merge(rent_chg[['borough', 'rent_end']], on='borough', how='left'))   #city of London has no rent -> becomes NaN
+harm1['over90_per_1000'] = 1000 * harm1.over90_homes / harm1.dwellings
+harm1 = harm1.sort_values('over90_per_1000', ascending=False)
+print(harm1[['borough', 'over90_homes', 'over90_per_1000', 'rent_end']].round(1).head(10).to_string(index=False))
+
 print(f" done with this chunk")
 ```
 
@@ -1041,6 +1053,7 @@ t_top_boro        = conc.borough.iloc[0] #borough w most airbnbs per 1000 homes
 t_top_boro_1in    = f"{conc.one_in_x.iloc[0]:.0f}" # in that bor, 1 in x homes is active airbnb
 t_top10_share     = f"{conc.cum_share.iloc[9]:.0f}%" # share of longon's active entire homes founds in 10 densest bor
 t_top3_growth     = f"{top3_share:.0f}%" # share of london's net growth since 2016 that came from just the 3 boroughs
+t_wm_1in = f"{conc.loc[conc.borough == 'Westminster', 'one_in_x'].iloc[0]:.0f}"   # in Westminster, 1 in x homes is an active Airbnb 
 
 # --- compliance -----
 t_pct_over90      = f"{pct_over90:.0f}%" # estimated let 90+ nights in last 12 months
@@ -1061,6 +1074,14 @@ t_ldn_rent_end = f"£{ldn_end:,.0f}"     # ldn avg monthly rent-- sep 2026
 t_faster = f"{faster}"  # number of boroughs where rents rose faster than london avg
 t_rho = f"{rho:.2f}" #spearman correlation-- airbnb growth vs rent growth 
 
+
+t_ldn_rent_abs   = f"£{ldn_end - ldn_start:,.0f}" #london rise in pounds a month.
+t_harm1_1 = harm1.borough.iloc[0] #borough w most homes let over 90 nights per 1000 homes
+t_harm1_1_n = f"{harm1.over90_per_1000.iloc[0]:.0f}" # that borough's figure per 1000 homes
+t_harm1_2= harm1.borough.iloc[1] # 2nd
+t_harm1_3= harm1.borough.iloc[2] # 3rd
+t_harm1_4= harm1.borough.iloc[3] # 4th
+t_rent_pay = f"{ldn_rent_annual / ldn_pay * 100:.0f}%" # a year of avg London rent as % of median pay
 
 # ---professional landlords----
 t_prof_strict     = f"{prof_s.host_id.nunique():,}"
@@ -1084,12 +1105,26 @@ print(t_prof_strict)
 # At a Glance: AirBnB in London
 
 ### Key Numbers
-<!--  TO-DO: split these up by scale, concentration, compliance and harm? what others do we need to add?  -->
-- **Active entire-home Airbnbs in London:** `{python} t_ae_homes`
-- **Share of London's homes:** about 1 in `{python} t_one_in_x`
-- **Most concentrated borough:** `{python} t_top_boro`, 1 in `{python} t_top_boro_1in` homes
-- **Growth since 2016:** `{python} t_growth_x`×
-- **Estimated over the 90-night limit:** `{python} t_pct_over90`
+**Scale**
+
+- **Active entire-home Airbnbs:** `{python} t_ae_homes`, about 1 in `{python} t_one_in_x` London homes
+- **Growth since February 2016:** `{python} t_growth_x`×, now levelling off
+
+**Concentration**
+
+- **Most affected borough:** Westminster, where 1 in `{python} t_wm_1in` homes is an active Airbnb
+
+**Compliance**
+
+- **Estimated over the 90-night limit:** `{python} t_n_over90` homes (`{python} t_pct_over90`)
+
+**Harm**
+
+- **Rent rise across London since 2016:** `{python} t_ldn_rent_pct`
+- **Most homes let beyond 90 nights per 1,000 homes:** `{python} t_hot_1` (`{python} t_hot_1_n`)
+
+**Professional landlords**
+
 - **Professional hosts (strict–broad):** `{python} t_prof_strict`–`{python} t_prof_broad`
 - **Their share of nights booked:** `{python} t_prof_nights`
 
@@ -1100,12 +1135,10 @@ print(t_prof_strict)
 # The Issue and Context
 
 ## Briefing Context
-- what is happening
-- why it matters now 
-- advisor story, opposition claim, proposal 
+The opposition claims Airbnb is "out of control" in London and proposes that all professional landlords register their properties and pay higher council tax. This briefing tests that claim and what the proposal would mean.
 
 ### What is AirBnB?
-Airbnb is a short-term letting platform. Originally designed so travellers could find cheap stays at hosts’ own homes where they would offer up their spare room as a means of additional income. Since then Airbnb has rapidly grown and is said to now have had negative impacts on housing markets in many cities. The opposition has claimed that Airbnb is ‘out of control’ in London, and wishes to force all professional landlords to register their properties and face higher council tax rates. This briefing aims to investigate the claim that Airbnb is ‘out of control’ in London and what the implications of this policy would be for the city and its citizens. 
+Airbnb is an online platform for short-term lets. It began as a way for residents to earn extra income from a spare room, or from their home while away, but has since expanded rapidly, raising concerns about its effect on housing. 
 
 ### State of Housing in London
 
@@ -1113,25 +1146,24 @@ Airbnb is a short-term letting platform. Originally designed so travellers could
 ## Working Definitions
 
 ### Defining "Out of Control"  
-The opposition calls AirBnB “out of control” but doesn’t say what that means. Because this phrase is political rather than analytical, use this working definition:
+"Out of control" is a political phrase, not a measure, so we use this working definition:
 
 **Airbnb is out of control where entire homes are let beyond London’s 90-night limit on a scale that takes housing off the long-term rental market and harms local residents.** 
 
-As a result, we focus on active entire-home listings. Unlike private rooms, these are homes that have been taken out of long-term letting. This approach most likely understates the problem, because some hosts let a whole flat room by room, and those rooms are listed as private rooms.
+We therefore count only active entire-home listings: whole properties reviewed at least once in the past year. This  likely understates the problem, because some hosts let a whole flat room by room
+
+We test four conditions, asking whether each holds across London, only in some areas, or not at all:
 
 We test the definition against four conditions: 
-1) Scale: Are AirBnB listings a meaningful share of London’s housing stock? 
-2) Concentration: Where are they clustered, and how does that affect local residents? 
-3) Compliance: How many entire homes are let for more than 90 nights a year?[^1]
-4) Harm: How many homes have been lost to the long-term rental market? 
+1) Scale: Are AirBnB a meaningful share of London’s homes? 
+2) Concentration: Are they clustered in particular areas? 
+3) Compliance: re homes let beyond the 90-night limit?[^1]
+4) Harm: Are homes lost to long-term renting, and are residents harmed? 
 
-[^1]: In London, an entire home can be used as a short-term let for up to 90 nights in a single calendar year without planning permission. Beyond that, the owner needs permission from the local borough (Source). Our data cannot show which listings have planning permission, so we report homes let beyond 90 nights rather than non-compliant home. 
-
-For each condition, we ask whether it is met across London, met only in certain areas, or not met. This gives a more precise answer than yes or no. It also allows for a likely finding: Airbnb may be a modest presence citywide but dominant in particular neighbourhoods. 
-
+[^1]: In London, an entire home can be let short-term for up to 90 nights a calendar year without planning permission [@gla_stl]. We cannot see which hosts have permission, so we report homes let beyond 90 nights, not confirmed breaches.
 
 ## Scale 
-London has `{python} t_ae_homes` active entire-home listings, making up `{python} t_pct_entire` of all active listings. This translates to `{python} t_ldn_per1000` per 1,000 dwellings, or 1 in every `{python} t_one_in_x` homes (`{python} t_ldn_pct_stock` of London’s `{python} t_ldn_dwell` dwellings). 
+London has `{python} t_ae_homes` active entire-home Airbnbs: `{python} t_ldn_pct_stock` of its homes, or about 1 in `{python} t_one_in_x`. That is `{python} t_growth_x` times the February 2016 figure, but growth has been uneven (@fig-scale-trend). Numbers more than doubled by 2019, fell sharply during Covid as travel stopped, passed pre-pandemic levels by 2023, and have been roughly flat since 2024.
 
 ``` {python}
 #| label: fig-scale-trend
@@ -1140,7 +1172,6 @@ London has `{python} t_ae_homes` active entire-home listings, making up `{python
 ### ii. Number of active entire homes on airbnb in London per year (2016-2026)
 # every point uses the same rule on its own snapshot (see ae_by_boro), so the line is comparable across years
 trend = ae_hist.groupby(['year', 'asof'])['n'].sum().reset_index()
-print(trend)
 
 fig, ax = plt.subplots(figsize=(10, 5))
 ax.plot(trend['asof'], trend['n'], color='darkblue', marker='o', lw=2)
@@ -1154,17 +1185,13 @@ plt.tight_layout(rect=[0, 0.04, 1, 1])
 plt.savefig(idir / 'scale_active_entire_trend.png', dpi=150)
 plt.show()
 ```
+The Covid dip shows how quickly homes can move in and out of short-term letting, though part of it reflects our method: fewer stays meant fewer reviews, so some listed homes dropped out of our count. In Sydney, rents in the busiest Airbnb areas fell by up to 7.1% as hosts switched to long-term letting during the pandemic [@knight2021]. Our count is conservative: it misses homes without a recent review and other platforms such as Booking.com. 
 
-The number of active entire homes is `{python} t_growth_x` times what it was in February 2016 {insert the figure!}, but it has not grown steadily. It more than doubled by late 2019. It then fell around Covid, when the pandemic stopped travel. It recovered quickly, passing its pre-pandemic level, and has since leveled off. 
-
-Recent numbers are flat, rather than rising fast. Additionally, the sharp fall and rebound show how easily these homes move in and out of short-term letting. Part of the fall comes from our definition: fewer stays meant fewer reviews, so homes dropped out of the “active” count while still being listed. The data can’t show what happened to these homes. Some may have been left empty, owners may have moved in, and some may have been converted to long-term tenants. In Sydney, research found that many hosts switched to long-term letting during the pandemic, which pushed down local rent (source). However, it is clear that the overall pattern survived the pandemic shock, with levels surpassing pre-pandemic levels. 
-
-These figures are a conservative count. Our definitions require a review in the past year, so it leaves out newer listings and stays where guests left no review. It also only covers AirBnb, not other platforms like Booking.com. 
-
-**Verdict: Active entire homes make up under 1% of London’s homes, and their number has been relatively flat for the last two years. That is not a large enough share for Airbnb to be deemed “out of control” across the city. **
+**Verdict: not met across London.** Airbnb is under 1% of London's homes, and numbers have levelled off.
 
 
 ## Concentration
+Airbnb is concentrated in central London (@fig-conc-map). London averages `{python} t_ldn_per1000` active entire homes per 1,000 homes, but the City of London, Westminster, and Kensington and Chelsea have 35–41, four to five times that (@fig-conc-top10). In Westminster, 1 in `{python} t_wm_1in` homes is an active Airbnb; in Havering, 1 in 835. The ten densest boroughs, all in inner London, hold `{python} t_top10_share` of London's active entire homes, and the gap is widening: Westminster, Kensington and Chelsea, and Camden account for `{python} t_top3_growth` of London's growth since 2016.
 
 ```{python}
 #| label: fig-conc-map
@@ -1195,8 +1222,6 @@ boro_map(res, 'per_1000', "Concentration of active entire Airbnb homes by London
 
 ```
 
-Airbnb is concentrated in a small number of central boroughs (@fig-conc-map). Across London there are `{python} t_ldn_per1000` active entire homes per 1,000 dwellings. The City of London, Westminster, and Kensington and Chelsea each have between 35 and 41, four to five times the London average (@fig-conc-top10). In `{python} t_top_boro`, 1 in `{python} t_top_boro_1in` homes is an active Airbnb, and in Westminster 1 in 25. On the other side, Havering has 1.2 per 1,000, or 1 in 835 homes. The ten densest boroughs, all in inner London, hold `{python} t_top10_share` of London's active entire homes. Measured as reviews per km² [@quattrone2016], it is highest in Westminster (3,439) and Kensington and Chelsea (3,175), about twice Camden's level (1,607).
-
 ```{python}
 #| label: fig-conc-top10
 #| fig-cap: "The ten London boroughs with the most active entire-home Airbnb listings per 1,000 dwellings, September 2026. The dashed line shows the London average. Sources: Inside Airbnb; MHCLG Live Table 125 (2025, provisional)."
@@ -1220,25 +1245,14 @@ plt.savefig(idir / 'concentration_top10.png', dpi=150)
 plt.show()
 ```
 
-Since 2016, the gap has widened. Westminster, Kensington and Chelsea, and Camden account for `{python} t_top3_growth` of London's net growth, and their density rose the most, by 24, 20 and 14 homes per 1,000. Airbnb has also spread outwards: in Barnet, listings rose from 69 to 838. But that growth started from a very low base, and outer boroughs remain well below the London average.
+Borough averages hide local hotspots: in 2023, one Westminster block had more than 90% of its 118 flats listed on short-term letting platforms [@gla2023stl]. Our figures also include social housing, which tenants cannot legally sublet, so Airbnb's share of private homes in inner boroughs is likely higher still.
 
-Four caveats apply:
-
-- **Borough averages hide local hotspots.** In 2023, one Westminster block has more than 90% of its 118 flats listed on short-term letting platforms [@gla2023stl]. Concentration within individual neighbourhoods is likely to be far higher than borough figures suggest.
-- **The City of London's figure is unreliable.** It has only 318 listings and 7,770 homes, so a small change in either can shift its rate considerably. Westminster gives a more reliable picture.
-- **Our figures include social housing,** which tenants cannot legally sublet. In inner boroughs with a lot of social housing, Airbnb's share of private homes is likely to be higher than these figures suggest.
-- **Reviews give only a rough picture of demand,** because not every guest leaves one.
-
-**Verdict: met in central boroughs.** Airbnb takes up a meaningful share of homes in the City of London, Westminster, and Kensington and Chelsea, and to a lesser extent in Camden. Across most of London, it does not.
+**Verdict: met in central boroughs**, above all Westminster, Kensington and Chelsea, and the City of London (though its figure rests on few homes), and to a lesser extent Camden.
 
 ## Compliance 
-### Existing Policy and Frameowrk 
-Since 2015, Londoners can let an entire home short-term for up to 90 nights per calendar year without planning permission. Beyond that, they need permission from their borough [@gla_stl]. This limit counts nights across all platforms, not just Airbnb. Since 2017, Airbnb has automatically blocked bookings on London entire homes once they reach 90 nights in a calendar year, unless the host tells Airbnb they have permission [@airbnb2017cap]. If the law and Airbnb's cap both worked, almost no Airbnb homes would be let for more than 90 nights, but our data suggests otherwise. 
+Londoners can let an entire home for up to 90 nights a calendar year, across all platforms, without planning permission [@gla_stl]. Since 2017, Airbnb has blocked further bookings once a London home reaches 90 nights, unless the host reports having permission [@airbnb2017cap]. If both worked, few Airbnb homes would pass 90 nights.
 
-
-### How many homes go over?
-An estimated `{python} t_n_over90` active entire homes (`{python} t_pct_over90`) were booked for more than 90 nights in the year to September 2026. Most of these homes are well over the limit, not just over it: `{python} t_pct_over120` were booked for more than 120 nights. Looking ahead, `{python} t_pct_cal_over90` of homes are open for more than 90 days in the coming year. This shows intent to let beyond the limit, though not actual bookings.
-
+Yet an estimated `{python} t_n_over90` active entire homes (`{python} t_pct_over90`) were booked for more than 90 nights in the year to September 2026. This is not only a central problem: the share ranges from `{python} t_comp_lo_pct` in `{python} t_comp_lo_boro` to `{python} t_comp_hi_pct` in `{python} t_comp_hi_boro` (@fig-comp-map).
 
 ```{python}
 #| label: fig-comp-map
@@ -1257,49 +1271,86 @@ plt.show()
 Unlike concentration, this is not only a central London issue (@fig-comp-map). The share over 90 nights ranges from `{python} t_comp_lo_pct` in `{python} t_comp_lo_boro` to `{python} t_comp_hi_pct` in `{python} t_comp_hi_boro`, and outer boroughs such as Brent and Harrow rank close to center London. 
 
 
-These are homes *likely* to be over the limit, not confirmed breaches: 
+These are homes *likely* to be over the limit, not confirmed breaches. Nights are estimated from reviews, assuming half of guests leave one [@insideairbnb], so the true figure could be higher or lower. Some hosts have permission, but no public record shows who. Our 12-month window also spans two calendar years, so a compliant host could reach 180 nights; even so, `{python} t_pct_over180` exceed 180.
 
-- Nights are inferred from reviews, assuming half of guests leave one [@insideairbnb]. The true figure could be higher or lower.
-- The limit resets each January, but our data runs September to September, so a compliant host could reach 180 nights. Even so, `{python} t_pct_over180` exceed 180, which is impossible without planning permission.
-- Some hosts have permission, and no public record shows who, so we cannot exclude them.
-- Nights let on other platforms are missed, so this understates the problem.
   
 ### Why enforcement fails
 The 90-night rule is a case of "regulated deregulation" [@ferreri2018]: it sets a limit but gives councils no practical way to enforce it.
-- **Councils are not told who is letting.** Hosts do not have to register, so councils have to piece together evidence from web scraping and official records [@ferreri2018].
-  
-- **Listings are hard to link to real homes.** Platforms only show a rough location [@gla2020stl], but councils have to prove that a specific address was let for more than 90 nights in a calendar year [@hoc_cbp8395].
-  
-- **The cap is easy to get around.** Hosts can relist a home with new photos or a different address, and platforms do not have to report homes that go over the limit [@gla2020stl]. Hosts can also switch to other platforms [@airbnb2023consult].
 
+- **Councils are not told who is letting**, so they piece together evidence from web scraping and official records.
+- **Listings are hard to link to homes.** Platforms show only rough locations [@gla2020stl], yet councils must prove that a specific address passed 90 nights in a calendar year [@hoc_cbp8395].
+- **The cap is easy to get around.** Hosts can relist homes with new photos or addresses, platforms do not have to report breaches [@gla2020stl], and hosts can switch platforms [@airbnb2023consult].
+- **Councils lack staff.** Westminster has five officers for more than 2,600 properties under investigation [@westminster2026].
+- **Breaking the rule pays.** Short-term letting only earns more than a long-term tenancy above about 190 nights a year [@gla2020stl].
 
-- **Councils do not have enough staff.** London Councils describes enforcement as near-impossible [@londoncouncils2024]. Westminster has five officers dealing with more than 2,600 properties under investigation [@westminster2026].
-
-  
-- **Breaking the rule pays.** Short-term letting only earns more than a long-term tenancy once a home is let for more than about 190 nights a year [@gla2020stl].
-
-  
-- **A national register is planned** [@clf2024]. It will show which homes are being let, but not for how many nights.
-
-**Verdict: likely met across London, but unprovable.** About `{python} t_pct_over90` of active entire homes appear to be let beyond 90 nights, in every borough, not just the centre. The data cannot prove any single breach, and nor can councils. The rule exists, but in practice it cannot be enforced.
+**Verdict: likely met across London, but unprovable.** Breaches appear common in every borough, but neither our data nor councils can prove them.
 
 
 ## Harm 
-### State of Housing in London
+London's average rent rose `{python} t_ldn_rent_pct` between February 2016 and September 2026, to `{python} t_ldn_rent_end` a month. A year's rent now equals `{python} t_rent_pay` of the median Londoner's gross pay.
 
-<!--- @ Rosa-- state of housing---> 
+```{python}
+#| label: fig-harm
+#| fig-cap: "Left: Airbnb density and average private rent by borough, September 2026. Right: increase in Airbnb density and rent rise, February 2016 to September 2026. Red = the five densest Airbnb boroughs; dashed line = London average rent rise. City of London excluded (no ONS rent data). Sources: Inside Airbnb; ONS private rents; MHCLG Live Table 125."
+#| fig-pos: "H"
 
-### Rents and Airbnb
+## 1. Airbnb density vs rent: level, then change
+# left: where Airbnb is dense, is rent high?  right: where Airbnb grew most, did rent rise most?
+h2 = (res[['boro_code', 'borough', 'per_1000']]
+        .merge(rent_chg[['boro_code', 'rent_end', 'rent_pct_chg']], on='boro_code', how='inner', validate='1:1')
+        .merge(harm[['boro_code', 'ab_per1k_chg']], on='boro_code', how='inner', validate='1:1'))
+top_b = set(res.nlargest(5, 'per_1000')['borough']) # 5 densest boroughs get their own colour + label
+h2['colour'] = np.where(h2.borough.isin(top_b), 'crimson', 'darkblue')
 
-- rents up number
-- bororugh ocrrelation --> negative, driven by 3 central bnrooughs that started expensive
-- weight both sides-- small and local effects vs real harm
-- non rent harms -- loss of nieghbors /commuinty
-- crime association
-- demand is inelastic
-- verdict:
+# updated labels & titles to be in plain english / more friendly to mayor 
+panels = [('per_1000',     'rent_end',      'Airbnbs per 1,000 homes (2026)', 'Average monthly rent, 2026 (£)', 'Where Airbnb is densest, rents are highest'),
+          ('ab_per1k_chg', 'rent_pct_chg',  'Increase in Airbnbs per 1,000 homes (2016 to 2026)', 'Rent rise, 2016 to 2026 (%)', "But rents didn't rise fastest where Airbnb grew most")]
 
-# Overall Answer to Q1: eg not out of control city wide but def in specific areas/boroughs 
+fig, axes = plt.subplots(1, 2, figsize=(15, 6))
+for ax, (xcol, ycol, xl, yl, ttl) in zip(axes, panels):
+    ax.scatter(h2[xcol], h2[ycol], c=h2.colour, s=45, alpha=0.8, edgecolor='white')
+    for _, row in h2[h2.borough.isin(top_b)].iterrows():
+        ax.annotate(row.borough, (row[xcol], row[ycol]), fontsize=8, xytext=(5, 4), textcoords='offset points')
+    rho_p = h2[xcol].corr(h2[ycol], method='spearman') ## Method I have used is Spearman, which is different from the pearson one used by Elena, I think spearman is more useful here for comparing
+    # renamed rho to rho_p so it doesn't overwrite rho from q1-harm
+    ax.set_title(ttl)
+    ax.set_xlabel(xl)
+    ax.set_ylabel(yl)
+    ax.grid(alpha=0.3)
+
+#label the two boroughs with the biggest rent rises
+for _, row in h2.nlargest(2, 'rent_pct_chg').iterrows():
+    axes[1].annotate(row.borough, (row.ab_per1k_chg, row.rent_pct_chg), fontsize=8, xytext=(5, 4), textcoords='offset points')
+
+axes[1].axhline(ldn_pct, color='grey', ls='--', lw=1)                # london-wide % rise
+fig.text(0.01, 0.01, "Red = 5 densest Airbnb boroughs. Each dot is a borough (City of London excluded: no ONS rent data). Correlation is not cause: dense boroughs are also the expensive central ones.",
+         fontsize=8, style='italic')
+plt.tight_layout(rect=[0, 0.03, 1, 1])
+plt.savefig(idir / 'harm_density_vs_rent_two_panel.png', dpi=150)
+plt.show()
+```
+
+Airbnb is densest where rents are highest (@fig-harm, left), but rents did not rise fastest where Airbnb grew most (@fig-harm, right; Spearman ρ = `{python} t_rho`). This does not mean Airbnb lowers rents: central boroughs started from the highest rents, so their percentage rises look smaller, while outer boroughs such as Barking and Dagenham rose about 60%. Borough averages are too coarse to isolate Airbnb's effect, which is likely to be local, and rents were also driven by interest rates, wages and Covid.
+
+The clearer harm is lost homes. The `{python} t_n_over90` homes let beyond 90 nights are unlikely to be anyone's long-term home, though some would otherwise be second homes or empty. Per 1,000 homes, the loss is highest in `{python} t_harm1_1` (`{python} t_harm1_1_n`), followed by `{python} t_harm1_2`, `{python} t_harm1_3` and `{python} t_harm1_4`, all in central London.
+
+Councils also report more noise, anti-social behaviour and crime, including party houses [@booth2020], and visitors add pressure on services such as rubbish collection [@gla2020stl]. In New Orleans, residents held a mock funeral for neighbourhoods they felt had been lost to Airbnb tourism [@wachsmuth2018, p. 1151]. We could not measure these harms ourselves.
+
+**Verdict: not shown in borough-wide rents, but homes are being lost, mostly in the center.**
+
+# Is Airbnb "Out of Control"? Our Answer
+
+| Test | Question | Answer |
+|---|---|---|
+| **Scale** | Are Airbnbs a large share of London's homes? | No. Under 1%, and numbers have levelled off |
+| **Concentration** | Are they packed into particular areas? | Yes, in central boroughs |
+| **Compliance** | Are homes let beyond the 90-night limit? | Probably, across London, but this cannot be proven |
+| **Harm** | Is Airbnb hurting residents? | Not shown in borough-wide rents, but homes are being lost, mostly in the centre |
+
+
+**Not across London as a whole, but yes in central London, and the rules meant to control it are not working.**
+
+Central boroughs have a meaningful share of homes on Airbnb and lose the most to letting beyond 90 nights. The bigger problem is control: an estimated `{python} t_pct_over90` of active entire homes appear to exceed the limit, in every borough, yet councils cannot see who is letting or prove a breach. Any response should target central boroughs and fix enforcement and data, rather than treat all of London the same.
 
 # Enforcing Regulation 
 
