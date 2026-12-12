@@ -1395,14 +1395,6 @@ There is also no legal definition of a "professional landlord" so this is someth
 ## Final Recommendations 
 - bullet points
 
-
-# Data Analysis: Confidence and Context
-- go over how confident we are on certain things -- transparency, data justice bit from rubric
-- table of assumptions? why we made it? how it changes if wrong?
-- eg. active, nights, professionla, airbnb only, borugh level rents
-- confidence statement per thing anlayzed? like high confindece on scale, low on rent effects
-- fata justice: data is controlled by platform, policy to make airbnb data more transparent? invest/fund bettter more transprent data collection at gov level? displaced renters dont appear in ti, registration/data sharing raises privacy issues 
-
 ## Data Sources:
 For external data sources, see SOURCES.md (http://localhost:8888/lab/tree/work/Documents/CASA/CASA0013_FSDS/final_assessment/FSDS-Final-Assessment/ext/SOURCES.md) 
 
