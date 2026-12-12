@@ -814,9 +814,7 @@ print(f"over 90:   {boro_comp.over90_homes.sum():,.0f} vs {over90.shape[0]:,}")
 # D3) Q1 HARM: private rent change 2016-2026, London and by borough,
 #     and its relationship with Airbnb growth
 # *********************************************************************
-
 # --- time period ---
-# can change this and this will update everything else based on it
 start = pd.to_datetime(cfg['growth_from'][:6], format='%Y%m')   # Feb 2016
 end   = pd.to_datetime(ymd[:6], format='%Y%m')                  # Sept 2026
 
@@ -840,6 +838,29 @@ faster = (rent_chg.rent_pct_chg > ldn_pct).sum()
 print(f"Rent change {start:%b %Y} to {end:%b %Y}, {len(rent_chg)} boroughs")
 print(f"{faster} of {len(rent_chg)} boroughs saw rents rise faster than the London average ({ldn_pct}%)")
 
+# ---  latest month of average monthly rent (£) --- 
+rent_end = rent[rent['date'] == end][['boro_code', 'borough', 'rent']].copy()
+rent_end['rent_annual'] = rent_end['rent'] * 12
+
+print(f"London average monthly rent, {end:%b %Y}: £{ldn_rent.loc[ldn_rent['date'] == end, 'rent'].iloc[0]:,.0f}")
+print(f"Change since {start:%b %Y}: +{ldn_pct}% (London) | {faster} of {len(rent_chg)} boroughs rose faster")
+print(rent_end.nlargest(5, 'rent')[['borough', 'rent']].round(0).to_string(index=False))
+
+# --- HARM ii (chart): rent change vs Airbnb density over time, top 10 boroughs by density---
+## top 10 by 2026 density, but only boroughs that have rent data (City of London drops out)
+top10_b = res[res['boro_code'].isin(rent['boro_code'])].nlargest(10, 'per_1000')
+
+# rent: % change since the start month, monthly
+rt = rent[rent['boro_code'].isin(top10_b['boro_code']) & (rent['date'] >= start) & (rent['date'] <= end)].copy()
+base = rt[rt['date'] == start].set_index('boro_code')['rent']
+rt['rent_pct'] = (rt['rent'] / rt['boro_code'].map(base) - 1) * 100
+
+# airbnb: active entire homes per 1,000 dwellings at each snapshot
+## dwellings only run to 2025[p], so 2026 uses the 2025 figure (same choice as per_1000 in SCALE iii)
+dw = res.set_index('boro_code')
+ab = ae_hist[ae_hist['boro_code'].isin(top10_b['boro_code'])].copy()
+ab['dwell'] = [dw.loc[b, f"dwell_{min(y, 2025)}"] for b, y in zip(ab['boro_code'], ab['year'])]
+ab['per_1000'] = 1000 * ab['n'] / ab['dwell']
 # --- correlation: change in Airbnb density vs change in rent ---
 harm = (res[['boro_code', 'borough', 'n_2016', 'active_entire',
              'dwell_2016', 'dwell_2025', 'per_1000_2016', 'per_1000', 'growth_per_1000']]
@@ -850,27 +871,54 @@ harm = (res[['boro_code', 'borough', 'n_2016', 'active_entire',
         .merge(rent_chg[['boro_code', 'rent_pct_chg']], on='boro_code', how='inner', validate='1:1'))
 print(f"{len(harm)} boroughs in the comparison (City of London drops out: no ONS rent data)")
 
-r_pearson = harm['ab_per1k_chg'].corr(harm['rent_pct_chg'])                      # pearson
-rho       = harm['ab_per1k_chg'].corr(harm['rent_pct_chg'], method='spearman')   # spearman
-print(f"Pearson r = {r_pearson:.2f} | Spearman rho = {rho:.2f}")
+r   = harm['ab_per1k_chg'].corr(harm['rent_pct_chg'])                      # pearson
+rho = harm['ab_per1k_chg'].corr(harm['rent_pct_chg'], method='spearman')   # spearman
+print(f"Pearson r = {r:.2f} | Spearman rho = {rho:.2f}")
 
 harm.to_parquet(cdir / 'harm_boro.parquet', index=False)
+harm.sort_values('ab_per1k_chg', ascending=False)[['borough', 'ab_per1k_2016', 'ab_per1k_2026', 'ab_per1k_chg', 'rent_pct_chg']]
 
 # check: harm + boroughs without rent data must add back up to ae_homes
-dropped_b = res[~res['boro_code'].isin(harm['boro_code'])]
-assert harm['n_2026'].sum() + dropped_b['active_entire'].sum() == len(ae_homes), "harm does not reconcile to ae_homes"
+harm_total = harm['n_2026'].sum()
+ae_total   = len(ae_homes)
 
-# --- rent change in pounds not just percent ---
-rent_chg['rent_abs_chg'] = rent_chg.rent_end - rent_chg.rent_start
-print(f"London: +£{ldn_end - ldn_start:,.0f} a month")
-print(rent_chg.sort_values('rent_abs_chg', ascending=False)[['borough', 'rent_abs_chg', 'rent_pct_chg']].head(5).to_string(index=False))
+# boroughs that fell out of harm (City of London due to no rent data)
+dropped_b  = res[~res['boro_code'].isin(harm['boro_code'])]
+dropped_n  = dropped_b['active_entire'].sum()
 
-# --- where is harm highest --> homes let beyond 90 nights per 1,000 dwellings, by borough
-harm1 = (boro_comp.merge(res[['borough', 'dwellings']], on='borough', how='left')
-                .merge(rent_chg[['borough', 'rent_end']], on='borough', how='left'))   #city of London has no rent -> becomes NaN
-harm1['over90_per_1000'] = 1000 * harm1.over90_homes / harm1.dwellings
-harm1 = harm1.sort_values('over90_per_1000', ascending=False)
-print(harm1[['borough', 'over90_homes', 'over90_per_1000', 'rent_end']].round(1).head(10).to_string(index=False))
+print(f"ae_homes:                 {ae_total:,}")
+print(f"harm n_2026 (sum):        {harm_total:,}")
+print(f"dropped homes:         {dropped_b['borough'].tolist()} = {dropped_n:,}")
+print(f"harm + dropped - ae_homes = {harm_total + dropped_n - ae_total}   (should be 0)")
+
+assert harm_total + dropped_n == ae_total, "harm does not reconcile to ae_homes"
+
+## For additional charts: Can remove once we decide which ones to keep
+## 1. Airbnb density vs rent: level, then change
+# left: where Airbnb is dense, is rent high?  right: where Airbnb grew most, did rent rise most?
+h2 = (res[['boro_code', 'borough', 'per_1000']]
+        .merge(rent_chg[['boro_code', 'rent_end', 'rent_pct_chg']], on='boro_code', how='inner', validate='1:1')
+        .merge(harm[['boro_code', 'ab_per1k_chg']], on='boro_code', how='inner', validate='1:1'))
+top_b = set(res.nlargest(5, 'per_1000')['borough']) # 5 densest boroughs get their own colour + label
+h2['colour'] = np.where(h2.borough.isin(top_b), 'crimson', 'darkblue')
+
+# updated labels & titles to be in plain english / more friendly to mayor 
+panels = [('per_1000',     'rent_end',      'Airbnbs per 1,000 homes (2026)', 'Average monthly rent, 2026 (£)', 'Where Airbnb is densest, rents are highest'),
+          ('ab_per1k_chg', 'rent_pct_chg',  'Increase in Airbnbs per 1,000 homes (2016 to 2026)', 'Rent rise, 2016 to 2026 (%)', "But rents didn't rise fastest where Airbnb grew most")]
+
+### vii. Top 5 boroughs in 2026: rent and Airbnb density (separately); just for reference
+rent_end = rent[rent['date'] == end][['boro_code', 'borough', 'rent']].copy()      # latest month of avg monthly rent (£)
+rent_end['rent_annual'] = rent_end['rent'] * 12
+
+top5_rent = (rent_end.nlargest(5, 'rent')[['borough', 'rent', 'rent_annual']]
+                     .merge(rent_chg[['borough', 'rent_pct_chg']], on='borough', how='left'))
+top5_dens = res.nlargest(5, 'per_1000')[['borough', 'active_entire', 'dwellings', 'per_1000', 'one_in_x']]
+
+print("Top 5 by average monthly private rent:")
+print(top5_rent.round(1).to_string(index=False))
+print("\nTop 5 by active entire homes per 1,000 dwellings:")
+print(top5_dens.round(1).to_string(index=False))
+
 
 print(f" done with this chunk")
 ```
@@ -902,123 +950,71 @@ for t in [330, 300, 270]:
     print(f"available >= {t} days AND booked > 90 nights: {prof.shape[0]:,} homes "
           f"({prof.shape[0] / ae_homes.shape[0] * 100:.1f}%), {prof.host_id.nunique():,} hosts")
 
-# --- set the definition of professional landlords ---
-## Thresholds as named values so they're easy to change
-prof_days   = 270   # calendar open at least this many days in the next 365
-prof_nights = 90    # booked more than this many nights in the last 12 months (london's 90-night limit)
+# --- 1. set the definition of professional landlords ---
+# attach borough to each home (ae_gdf already has it). Dropping first so re-running doesn't duplicate columns
+ae_homes = (ae_homes.drop(columns=['boro_code', 'borough'], errors='ignore')
+                    .merge(ae_gdf[['id', 'boro_code', 'borough']], on='id', how='inner', validate='1:1'))
+print(f"{len(ae_homes):,} active entire homes matched to a borough")
 
-ae_homes['prof_broad']  = ae_homes.availability_365 >= prof_days                                        # broad: open most of the year
-ae_homes['prof_strict'] = ae_homes['prof_broad'] & (ae_homes.estimated_occupancy_l365d > prof_nights)   # strict: open AND booked
+# one set of colours used in every Q2 chart
+col = dict(main='darkblue', accent='crimson', light='#6baed6', grey='lightgrey')
 
-for col in ['prof_broad', 'prof_strict']:
-    p = ae_homes[ae_homes[col]]
-    print(f"{col}: {p.shape[0]:,} homes ({p.shape[0] / ae_homes.shape[0] * 100:.1f}% of active entire homes), "
-          f"{p.host_id.nunique():,} hosts ({p.host_id.nunique() / ae_homes.host_id.nunique() * 100:.1f}% of all hosts)")
+# thresholds (named values, easy to change)
+prof_days  = 270             # calendar open at least this many days in the next 365; Elena to provide rationale for this
+prof_limit = cfg['limit']    # 90 nights, london's policy limit for renting out properties without getting planning permission (London Assembly, 2025)
 
-# --- portfolio size: how many professional homes does each professional host run? ---
-prof_hosts = ae_homes[ae_homes.prof_strict].groupby('host_id').agg(n_homes=('id', 'count')).reset_index()
-prof_hosts['portfolio'] = pd.cut(prof_hosts.n_homes, bins=[0, 1, 4, 9, float('inf')],
-                                 labels=['1 home', '2-4 homes', '5-9 homes', '10+ homes'])
+def flag(s):
+    return s.fillna(False).astype(bool)   # a missing value counts as False
 
-portfolio = prof_hosts.groupby('portfolio', observed=True).agg(hosts=('host_id', 'count'), homes=('n_homes', 'sum'))
-portfolio['pct_hosts'] = (portfolio.hosts / portfolio.hosts.sum() * 100).round(1)
-portfolio['pct_homes'] = (portfolio.homes / portfolio.homes.sum() * 100).round(1)
-print(portfolio)
+# count each host's ACTIVE entire homes ourselves
+ae_homes['host_n'] = ae_homes.groupby('host_id')['id'].transform('count')
 
-# --- share of revenue and nights booked going to professional landlords ---
-## estimated_revenue_l365d is missing where price is missing, .sum() skips these automatically
-has_rev = ae_homes.estimated_revenue_l365d.notna()
-print(f"Estimated revenue available for {has_rev.sum():,} of {ae_homes.shape[0]:,} active entire homes ({has_rev.mean() * 100:.1f}%)")
+# flags
+ae_homes['prof_broad']  = flag((ae_homes.host_n > cfg['multi_threshold']) & (ae_homes.availability_365 >= prof_days))
+ae_homes['prof_strict'] = flag(ae_homes.prof_broad & (ae_homes.estimated_occupancy_l365d > prof_limit))
+ae_homes ['prof_1_broad'] = flag(flag((ae_homes.host_n == 1)) & (ae_homes.availability_365 >= prof_days)) # This is to check the number of hosts with 1 active entire home being let out for most of the year
 
-rev_all    = ae_homes.estimated_revenue_l365d.sum()       # total revenue, all active entire homes with a price
-nights_all = ae_homes.estimated_occupancy_l365d.sum()     # total nights booked (no missing values)
-print(f"Total estimated revenue, all active entire homes with a price: £{rev_all:,.0f}\n")
 
-for col in ['prof_broad', 'prof_strict']:
-    p = ae_homes[ae_homes[col]]
-    print(f"{col}: {p.shape[0] / ae_homes.shape[0] * 100:.1f}% of homes | "
-          f"{p.estimated_revenue_l365d.sum() / rev_all * 100:.1f}% of estimated revenue | "
-          f"{p.estimated_occupancy_l365d.sum() / nights_all * 100:.1f}% of nights booked | "
-          f"revenue missing for {p.estimated_revenue_l365d.isna().mean() * 100:.1f}%")
+### 2. How many hosts and homes can be found at each step?
+# hosts at each step of the definition (a host counts if they have at least one home that passes the step)
+n_hosts = ae_homes.host_id.nunique()
 
-# --- groups to compare (with borough attached) ---
-pop_b = ae_homes.merge(ae_gdf[['id', 'boro_code', 'borough']], on='id', how='inner', validate='1:1')
-print(f"{len(pop_b):,} of {len(ae_homes):,} homes matched to a borough") # checking the merge worked
-
-groups = {'all active entire homes': pop_b,
-          'professional (strict)':   pop_b[pop_b.prof_strict],
-          'professional (broad)':    pop_b[pop_b.prof_broad],
-          'not professional':        pop_b[~pop_b.prof_strict]}
-
-# --- London-wide revenue vs a year of rent and median pay ---
-# rent: London-wide monthly average at the same month as the listings, annualised
-ldn_rent_annual = ldn_rent.loc[ldn_rent['date'] == end, 'rent'].iloc[0] * 12
-print(f"London avg private rent: £{ldn_rent_annual / 12:,.0f}/month = £{ldn_rent_annual:,.0f}/year")
-print(f"London median annual pay (residence-based): £{ldn_pay:,.0f}\n")
-
-# mean/median over homes that have a price (revenue is missing where price is missing)
+steps = {'All hosts':                                         ae_homes,
+         'Hosts with just 1 ae_home':                         ae_homes[ae_homes.host_n == 1],
+         'Hosts with just 1 ae_home + open 270+ days':        ae_homes[ae_homes.prof_1_broad],
+         'Hosts with more than 1 ae_home':                    ae_homes[ae_homes.host_n > 1],
+         'More than 1 ae_home + open 270+ days (Broad)':      ae_homes[ae_homes.prof_broad],
+         'Broad + booked more than 90 nights (Strict)':       ae_homes[ae_homes.prof_strict]}
 
 rows = []
-for label, d in groups.items():
-    rev = d.estimated_revenue_l365d.dropna()
-    rows.append(dict(group=label, homes=len(d), homes_with_rev=len(rev),
-                     mean_rev=rev.mean(), median_rev=rev.median()))
-ldn_tab = pd.DataFrame(rows).set_index('group')
-ldn_tab['mean_vs_annual_rent'] = (ldn_tab.mean_rev / ldn_rent_annual).round(2)
-ldn_tab['median_vs_annual_rent'] = (ldn_tab.median_rev / ldn_rent_annual).round(2)
-ldn_tab['median_rev_vs_pay'] = (ldn_tab.median_rev / ldn_pay).round(2)
-print(ldn_tab)
+for label, d in steps.items():
+    rows.append(dict(step=label,
+                     hosts=d.host_id.nunique(), pct_hosts=d.host_id.nunique() / n_hosts * 100,
+                     homes=len(d), pct_homes=len(d) / len(ae_homes) * 100))
+step_tab = pd.DataFrame(rows).set_index('step').round(1)
+step_tab
 
-# --- revenue per professional host (strict) ---
-ph = pop_b[pop_b.prof_strict]
-host_rev = (ph.groupby('host_id')
-              .agg(n_homes=('id', 'count'),
-                   n_priced=('estimated_revenue_l365d', 'count'),   # count() ignores missing
-                   revenue=('estimated_revenue_l365d', lambda s: s.sum(min_count=1)))
-              .reset_index())
+#Based on the analysis conducted above, we found that hosts with more than 1 ae_home + open 270+ days would form a substantial chunk for the definition of professional landlords-broad (over 11.6% of the hosts in the sample fall under this category). Also, in context of the briefing question, we focus to ensure professional landlords are the ones having multiple listings (> than 1).
+# Under the opposition's policy, these would be looked at and additionally a stricter sub-category with hosts who also have their properties booked for >90 nights (above the London policy limit and necessitating planning permission; susceptible non-compliance) will be considered. So, our two tiers end up being: Professional - broad and Professional - strict (risk of non-compliance).
 
-# only hosts where every professional home has a price, otherwise revenue is understated
-full = host_rev[host_rev.n_priced == host_rev.n_homes].copy()
-print(f"{len(full):,} of {len(host_rev):,} professional hosts fully priced ({len(full)/len(host_rev)*100:.1f}%)")
+# is 'booked more than 90 nights' really a high bar? compare with the sample average, overall and for hosts with more than 1 ae_home
+occ = ae_homes.estimated_occupancy_l365d.astype(float)
+occ_groups = {'All active entire homes':          occ,
+              'Hosts with more than one ae_home':   occ[ae_homes.host_n > 1]}
 
-full['portfolio'] = pd.cut(full.n_homes, bins=[0, 1, 4, 9, float('inf')],
-                           labels=['1 home', '2-4 homes', '5-9 homes', '10+ homes'])
-host_tab = (full.groupby('portfolio', observed=True)
-                .agg(hosts=('host_id', 'count'), median_rev=('revenue', 'median'))
-                .assign(x_median_pay=lambda d: (d.median_rev / ldn_pay).round(1)))
-host_tab.loc['all professional hosts'] = [len(full), full.revenue.median(), round(full.revenue.median() / ldn_pay, 1)]
-print(host_tab)
+rows = []
+for label, o in occ_groups.items():
+    rows.append(dict(group=label, homes=len(o), avg_nights=o.mean(),
+                     over_90=(o > prof_limit).sum(), above_avg=(o > o.mean()).sum(),
+                     pct_over_90=(o > prof_limit).mean() * 100))
+occ_tab = pd.DataFrame(rows).set_index('group').round(1)
+print(occ_tab.to_string())
+# nights are whole numbers, so 'over 90' and 'above the average' pick out the same homes only when the average is between 90 and 91
+# (compare the over_90 and above_avg columns for each group)
 
-# --- by borough: professional revenue vs a year of rent ---
-min_n = 30   # flag boroughs with fewer professional homes than this as averages are unreliable
+bins = np.arange(0, 270, 10)
+centres = bins[:-1] + 5
 
-def boro_rev(d, name):
-    return (d.groupby(['boro_code', 'borough'])
-              .agg(**{f'{name}_homes':      ('id', 'count'),
-                      f'{name}_mean_rev':   ('estimated_revenue_l365d', 'mean'), # mean skips missing prices
-                      f'{name}_median_rev': ('estimated_revenue_l365d', 'median')})
-              .reset_index())
-
-bt = (boro_rev(groups['professional (strict)'], 'pro')
-        .merge(boro_rev(groups['all active entire homes'], 'all')[['boro_code', 'all_mean_rev', 'all_median_rev']],
-               on='boro_code', how='left', validate='1:1'))
-
-# rent: borough average monthly rent at the listings month, annualised
-rent_now = rent[rent['date'] == end][['boro_code', 'rent']].copy()
-rent_now['rent_annual'] = rent_now['rent'] * 12
-
-bt = (bt.merge(rent_now[['boro_code', 'rent_annual']], on='boro_code', how='left', validate='1:1')   # City of London has no rent -> NaN
-        .merge(boro_pay, on='boro_code', how='left', validate='1:1'))
-
-bt['pro_rev_x_rent'] = (bt.pro_mean_rev / bt.rent_annual).round(2)  # >1 = a professional home earns more than a year of average rent
-bt['pro_rev_x_pay']  = (bt.pro_median_rev / bt.median_pay).round(2)  # one professional home vs median resident's pay
-bt['small_n']        = bt.pro_homes < min_n
-
-print(f"{bt.rent_annual.isna().sum()} borough(s) without rent data: {bt[bt.rent_annual.isna()].borough.tolist()}")
-print(f"{(bt.pro_rev_x_rent > 1).sum()} of {bt.pro_rev_x_rent.notna().sum()} boroughs: professional home revenue > a year of average rent")
-print(f"{bt.small_n.sum()} borough(s) with fewer than {min_n} professional homes: {bt[bt.small_n].borough.tolist()}")
-
-bt.to_parquet(cdir / 'prof_rev_rent_pay_boro.parquet', index=False)
 ```
 
 ``` {python}
