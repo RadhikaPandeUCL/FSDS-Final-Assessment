@@ -1394,6 +1394,7 @@ There is also no legal definition of a "professional landlord" so this is someth
 
 ## Final Recommendations 
 - bullet points
+- only looking at active entire homes -- undercounting 
 
 ## Data Sources:
 For external data sources, see SOURCES.md (http://localhost:8888/lab/tree/work/Documents/CASA/CASA0013_FSDS/final_assessment/FSDS-Final-Assessment/ext/SOURCES.md) 
