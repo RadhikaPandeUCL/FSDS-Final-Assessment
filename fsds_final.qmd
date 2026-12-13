@@ -871,8 +871,8 @@ harm = (res[['boro_code', 'borough', 'n_2016', 'active_entire',
         .merge(rent_chg[['boro_code', 'rent_pct_chg']], on='boro_code', how='inner', validate='1:1'))
 print(f"{len(harm)} boroughs in the comparison (City of London drops out: no ONS rent data)")
 
-r   = harm['ab_per1k_chg'].corr(harm['rent_pct_chg'])                      # pearson
-rho = harm['ab_per1k_chg'].corr(harm['rent_pct_chg'], method='spearman')   # spearman
+r_pearson = harm['ab_per1k_chg'].corr(harm['rent_pct_chg'])                      # pearson
+rho       = harm['ab_per1k_chg'].corr(harm['rent_pct_chg'], method='spearman')   # spearman
 print(f"Pearson r = {r:.2f} | Spearman rho = {rho:.2f}")
 
 harm.to_parquet(cdir / 'harm_boro.parquet', index=False)
