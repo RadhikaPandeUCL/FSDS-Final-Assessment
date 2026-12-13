@@ -871,9 +871,9 @@ harm = (res[['boro_code', 'borough', 'n_2016', 'active_entire',
         .merge(rent_chg[['boro_code', 'rent_pct_chg']], on='boro_code', how='inner', validate='1:1'))
 print(f"{len(harm)} boroughs in the comparison (City of London drops out: no ONS rent data)")
 
-r   = harm['ab_per1k_chg'].corr(harm['rent_pct_chg'])                      # pearson
-rho = harm['ab_per1k_chg'].corr(harm['rent_pct_chg'], method='spearman')   # spearman
-print(f"Pearson r = {r:.2f} | Spearman rho = {rho:.2f}")
+r_pearson = harm['ab_per1k_chg'].corr(harm['rent_pct_chg'])                      # pearson
+rho       = harm['ab_per1k_chg'].corr(harm['rent_pct_chg'], method='spearman')   # spearman
+print(f"Pearson r = {r_pearson:.2f} | Spearman rho = {rho:.2f}")
 
 harm.to_parquet(cdir / 'harm_boro.parquet', index=False)
 harm.sort_values('ab_per1k_chg', ascending=False)[['borough', 'ab_per1k_2016', 'ab_per1k_2026', 'ab_per1k_chg', 'rent_pct_chg']]
@@ -1083,6 +1083,7 @@ t_rent_pay = f"{ldn_rent_annual / ldn_pay * 100:.0f}%" # a year of avg London re
 t_prof_strict     = f"{prof_s.host_id.nunique():,}"
 t_prof_broad      = f"{prof_b.host_id.nunique():,}"
 t_prof_homes      = f"{len(prof_s):,}"
+t_prof_broad_homes = f"{len(prof_b):,}"   # homes under the broad definition (open 270+ days)
 t_prof_homes_pct  = f"{len(prof_s) / len(ae_homes) * 100:.0f}%"
 t_prof_nights     = f"{prof_nights_share:.0f}%"
 t_big_hosts       = f"{portfolio.loc['10+ homes', 'hosts']:,}"
