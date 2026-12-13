@@ -1083,6 +1083,7 @@ t_rent_pay = f"{ldn_rent_annual / ldn_pay * 100:.0f}%" # a year of avg London re
 t_prof_strict     = f"{prof_s.host_id.nunique():,}"
 t_prof_broad      = f"{prof_b.host_id.nunique():,}"
 t_prof_homes      = f"{len(prof_s):,}"
+t_prof_broad_homes = f"{len(prof_b):,}"   # homes under the broad definition (open 270+ days)
 t_prof_homes_pct  = f"{len(prof_s) / len(ae_homes) * 100:.0f}%"
 t_prof_nights     = f"{prof_nights_share:.0f}%"
 t_big_hosts       = f"{portfolio.loc['10+ homes', 'hosts']:,}"
