@@ -42,7 +42,7 @@ format:
 ## Declaration of Authorship
 Statement: We, Rosa Denby, Elena Gerosa, Elodie Nix and Radhika Pande, pledge our honour that the work presented in this assessment is our own. Where information has been derived from other sources, we confirm that this has been indicated in the work. Where GenAI has been used we confirm that we have abided by the module's AI guidelines and made its contribution to the final submission clear.
 
-Student Numbers: [23124871,,26112034,26205585] 
+Student Numbers: [23124871,26245892,26112034,26205585] 
 
 ## Generative AI Statement
 Keeping in line with the module's category 2 guidelines, we used AI in an assistive role. 
@@ -1647,22 +1647,18 @@ Therefore response should target central boroughs and fix enforcement and data.
 
 ## Defining professional landlords
 
+The opposition would make all "professional landlords" register, but there is no legal definiton. We define them by how homes are used, since the Mayor's concern is homes lost to lont-term renting: **A professional landlord is a host with more than one entire home, kept open for short-term letting for most of the year (270 days or more).** Witihin this group, our **target group** are homes also booked for more than 90 nights a year, in line with London's exisiting 90-night limit.
 
-Under the opposition's proposal, all "professional landlords" would be forced to register. At present, there is no legal definition of a "professional landlord", and the opposition does not offer clarity on this. In our analysis, a professional landlord is defined by the way a home is used. This matters because the problem the Mayor faces is homes being taken out of long-term renting, and that depends on how intensively a home is let.
-
-For our analysis, **a professional landlord is a host with more than one entire home, kept open for short-term letting for most of the year (270 days or more).** Within this group, our **target group** is homes also booked for more than 90 nights a year, in line with London's existing 90-night limit.
-
-<!-- TODO: flow chart here? -->
 
 
 ::: {.callout-note title="How we identify professional landlords"}
-Each step rules out a different kind of host:
 
-1. **Entire homes.** Someone letting a room usually still lives there, so no home is lost.
-2. **More than one home.** Letting several homes is what makes someone a landlord rather than a resident.
-3. **Open 270+ days.** Residents block out most of their calendar, so a home open nine months a year is unlikely to be anyone's main home. This shows what the host intends.
-4. **Booked beyond 90 nights** *(target group)*. London's legal limit without planning permission since 2015 [@gla_stl; @londoncouncils2020]. This shows how the home is actually used.
+1. **Entire homes.** Room hosts usually still ive there, so no home is lost.
+2. **More than one home.** This makes someone a landlord rather than a resident.
+3. **Open 270+ days.** Unlikely to be anyone's main home. This shows *intent*.
+4. **Booked beyond 90 nights** *(target group)*. London's legal limit since 2015 [@gla_stl]. This shows *actual use*. 
 :::
+
 
 @tbl-prof-steps shows how many hosts and homes remain at each step.
 
@@ -1693,133 +1689,38 @@ md_table(steps_show)
 ```
 
 ## Why professional landlords matter
-Short-term letting has shifted from casual renting of a spare room or a home while on holiday, to a commercial enterprise. Research in New York showed that multi-listing landlords drove a massive share of Airbnb’s business, a reality the company hid by deleting hundreds of commercial listings just before publishing its data [@cox2016].
-
-The reason is financial. Where short-term lets earn more than long-term rents, landlords have an incentive to move homes out of the rental market altogether [@wachsmuth2018]. In London, the Greater London Authority estimates that short lets out-earn long-term renting once they are booked for more than about 190 nights a year [@gla2020stl]. Because people still need somewhere to live when rents rise, even a modest loss of homes in high-demand areas can push rents up for the people who remain [@horn2017].
-
-These landlords are also the most likely to break existing rules, and be hardest to catch. Councils already struggle to enforce the 90-night limit, because they cannot see how many nights a home is booked [@londoncouncils2020]. Separating professional landlords from ordinary hosts is therefore the first step towards a policy that targets the source of the problem without penalising residents who let their home occasionally.
+For professional landlords, short-term letting is a business. In New York, multi-listing hosts drove a large share of Airbnb's activity [@cox2016]. Where short lets earn more than renting, homes leave the rental market [@wachsmuth2018], pushing up rents for those who remain [@horn2017]. These landlords are also the hardest to catch, as councils cannot see nights booked and so cannot enforce the 90-night limit [@londoncouncils2020]. Separating them from occasional hosts lets policy target the source of the problem.
 
 ## A small group with a large share
 `{python} t_prof_broad` hosts meet our definition, running `{python} t_prof_broad_homes` homes: `{python} t_prof_broad_pct` of active entire homes. Of these, **`{python} t_prof_strict` hosts let `{python} t_prof_homes` homes beyond 90 nights** (`{python} t_prof_homes_pct`). This is our target group.
 
-```{python}
-#| label: tbl-prof-summary
-#| tbl-cap: "Professional landlords: hosts, homes, and the share likely to pay business rates or Council Tax. Strict is a subset of Broad. Business rates use a proxy for the 2023 rule (available 140+ nights, let 70+ nights). Source: Inside Airbnb."
-md_table(prof_summary)
-```
+This group takes `{python} t_prof_nights` of nights booked and an estimated `{python} t_prof_rev_share` of revenue, and ownership is concentrated: just `{python} t_big_hosts` hosts with 10 or more target homes control `{python} t_big_hosts_pct` of them.
 
-
-This group takes `{python} t_prof_nights` of all nights booked and an estimated `{python} t_prof_rev_share` of revenue. Ownership is also heavily concentrated: just `{python} t_big_hosts` hosts with 10 or more target homes control `{python} t_big_hosts_pct` of them.
-
-It also pays. A typical target home earns an estimated `{python} t_prof_median_rev` a year, against `{python} t_ldn_rent_annual` for a year of average London rent, or `{python} t_rev_x_rent_min`–`{python} t_rev_x_rent_max` times a year's rent depending on the borough. These are gross figures, before cleaning, fees and empty nights, but they help explain why these homes stay on Airbnb.
-@fig-prof-rev-dot compares typical monthly Airbnb revenue with average private rent in the five boroughs with the most Broad homes.
-
-```{python}
-#| label: fig-prof-rev-dot
-#| fig-cap: "Typical monthly Airbnb revenue per home (median of annual revenue ÷ 12) against average monthly private rent, in the five boroughs with the most Broad professional homes. Revenue is gross, not profit. Sources: Inside Airbnb; ONS private rents."
-#| fig-pos: "H"
-
-fig, ax = plt.subplots(figsize=(9, 5))
-ypos = np.arange(len(cmp))
-group_cols = list(dot_groups)
-
-ax.hlines(ypos, cmp[group_cols].min(axis=1), cmp[group_cols].max(axis=1), color=col['grey'], zorder=0)
-
-colours = {'Broad': col['light'], 'Strict': col['main']}
-for c, colour in colours.items():
-    ax.scatter(cmp[c], ypos, color=colour, s=60, label=c, zorder=3)
-
-# average private rent: short dashed tick per borough
-ax.vlines(cmp['avg private rent'], ypos - 0.28, ypos + 0.28, colors=col['accent'], linestyles='--', linewidth=1.8, zorder=2)
-
-handles, labels = ax.get_legend_handles_labels()
-handles.append(Line2D([0], [0], color=col['accent'], linestyle='--', linewidth=1.8))
-labels.append('avg private rent')
-ax.legend(handles, labels, loc='lower right')
-
-ax.set_yticks(ypos)
-ax.set_yticklabels(cmp.index)
-ax.invert_yaxis()
-ax.set_xlabel('£ per month')
-ax.set_title('Typical Airbnb revenue vs average private rent, top 5 boroughs')
-ax.grid(axis='x', alpha=0.3)
-fig.savefig(idir / 'prof_top5_revenue_vs_rent.png', dpi=150, bbox_inches='tight')
-plt.show()
-```
-A small group of hosts therefore accounts for a large share of Airbnb activity, and it is this group that policy should target.
+A typical target home earns an estimated `{python} t_prof_median_rev` a year before costs, against `{python} t_ldn_rent_annual` for a year of average London rent (see appendix, @fig-prof-rev-dot).
 
 ## Concentrated in central London
-Professional letting follows the same pattern as Airbnb overall: it is concentrated in central London. `{python} t_prof_top_boro` has the most target homes (`{python} t_prof_top_boro_n`), and the top three boroughs (`{python} t_prof_top3`) hold `{python} t_prof_top3_share` of them. Any policy aimed at professional landlords will therefore be felt most in a few central boroughs, where housing pressure is already highest.
-
-
-@fig-prof-maps shows the homes themselves in the three boroughs with the most Broad homes, and @fig-prof-hotspot shows how densely they sit across London.
-```{python}
-#| label: fig-prof-maps
-#| fig-cap: "Broad and Strict professional homes in the three boroughs with the most Broad homes. Strict = Broad + booked more than 90 nights. Locations are jittered by up to about 150m. Source: Inside Airbnb."
-#| fig-pos: "H"
-
-fig, axes = plt.subplots(1, 3, figsize=(18, 7))
-for ax, b in zip(axes, top3):
-    g = pts_bs[pts_bs.borough == b]
-    boros[boros.borough == b].boundary.plot(ax=ax, color='black', lw=1)
-    for label, mask, colour, size in [('Other active entire homes',        ~g.prof_broad,                 col['grey'],   4),
-                                      ('Broad professional (not Strict)', g.prof_broad & ~g.prof_strict, col['light'],  8),
-                                      ('Strict professional',             g.prof_strict,                 col['accent'], 8)]:
-        d = g[mask]
-        d.plot(ax=ax, color=colour, markersize=size, alpha=0.7, label=f"{label} ({len(d):,})")
-    ax.legend(loc='lower left')
-    ax.set_title(b)
-    ax.set_axis_off()
-
-fig.savefig(idir / 'prof_both_maps_top3.png', dpi=150, bbox_inches='tight')
-plt.show()
-```
-
-```{python}
-#| label: fig-prof-hotspot
-#| fig-cap: "Broad and Strict professional homes per 1,000 dwellings by London borough, September 2026. City of London excluded (very few dwellings). Both maps share one scale. Sources: Inside Airbnb; MHCLG Live Table 125 (2025, provisional)."
-#| fig-pos: "H"
-
-vmax = m_h[['Broad', 'Strict']].max().max()          # same scale on both maps so they can be compared
-
-fig, axes = plt.subplots(1, 2, figsize=(14, 6))
-for ax, c in zip(axes, ['Broad', 'Strict']):
-    m_h.plot(column=c, cmap='Blues', vmin=0, vmax=vmax, edgecolor='grey', linewidth=0.5,
-             legend=True, legend_kwds={'shrink': 0.6}, ax=ax)
-    ax.set_title(f"{c} professional homes per 1,000 dwellings")
-    ax.set_axis_off()
-
-fig.savefig(idir / 'prof_both_hotspot.png', dpi=150, bbox_inches='tight')
-plt.show()
-```
-
+Like Airbnb overall, professional letting is concentrated in central London, with `{python} t_prof_top3_share` of target homes (see appendix, @fig-prof-hotspot), so the policy will be felt most where housing pressure is already highest. 
 
 ## Data and assumptions
 
-Our counts depend on a few choices and data limits:
-
-- **Why 270 days, not 365.** Only `{python} t_exact365` homes are open all 365 days, against `{python} t_330_homes` open for 330 or more. Hosts often block a few days for cleaning, repairs or their own use, and a booked night counts as unavailable, so the busiest homes look *less* available. We tested 90 to 365 days and chose 270 as a cautious middle ground. Counts shift a lot with the threshold, so treat them as estimates. 
-
-- **Single-home hosts are left out.** `{python} t_one_home_270` hosts let one home most of the year. One home does not make someone a landlord, but the homes are still lost to renting, and the 90 night rule already covers them. 
-- **Bookings are estimated** from reviews [@insideairbnb], so homes whose guests rarely review are undercounted.
-- **Revenue is missing** for about one in six homes, more often for non-professional ones, so the revenue share is likely slightly high. Nights booked has no gaps. 
-- **Availability looks forward, bookings look back.** We assume hosts behave similarly across both years.
-- **What we leave out.** We only count entire homes on Airbnb. Including rooms and other listing types open most of the year would add `{python} t_extra_any` properties (+`{python} t_extra_pct`), and professional hosts list a further `{python} t_inactive_broad` entire homes with no recent reviews. Hosts with several accounts and other platforms are also missed, so our counts are likely an underestimate. 
-
-These choices shape our conclusions. By focusing on entire homes and hosts with more than one, we frame the problem around commercial landlords and lost housing. It gives less weight to private rooms and single-home hosts, and a different definition could change who a policy targets. Our figures should guide further checks.
+- **270 days, not 365.** Only `{python} t_exact365` homes are open all year, partly because booked nights count as unavailable. We tested 90-365 days, and since the counts shift with the threshold, they should be read as estimates.
+- **Bookings are estimated** from reviews [@insideairbnb], and revenue is missing from about one in six homes.
+- **What we leave out.** `{python} t_one_home_270` single-home hosts open most of the year, plus rooms and other listing type (`{python} t_extra_any` more properties) and other platforms, so our counts are cautious.
+- **Business rates are a proxy.** We cannot test the 28-night booking rule, and results vary with the method used, so the business rates share is a range rather than an exact figure.
+  
+Focusing on hosts with several entire homes frames the problem around commercial landlords, so a different definition could change who the policy targets. We are confident in the overall pattern (a small, commercial group concentrated in central London), but less so in exact counts, which should guide further checks rather than set thresholds. 
 
 
 ## What the opposition's proposal would reach
 
-The register would cover `{python} t_prof_broad_homes` homes run by `{python} t_prof_broad` hosts. Higher Council Tax would reach far fewer:
+The register would cover `{python} t_prof_broad_homes` homes, but higher Council Tax would reach far fewer:
 
-<!-- TODO: rewrite with the final numbers. Under our new definition, a large share of Broad (and some Strict) homes come out as Council Tax under the 140/70 proxy -- check against t_ct_broad_pct and t_ct_strict_pct. -->
-- **It misses many of the most commercial homes.** In England, a home available 140+ days and let 70+ pays business rates, not Council Tax [@gov_selfcatering]. We estimate `{python} t_br_strict_pct` of target homes would pay business rates, leaving `{python} t_ct_strict_pct` on Council Tax. In the broad group, `{python} t_br_broad_pct` (`{python} t_br_broad_n` homes) would pay business rates, leaving `{python} t_ct_broad_n` (`{python} t_ct_broad_pct`) for Council Tax.
-- **Hosts can dodge the cut off** by keeping calendars just under the line or moving platform. 
-- **The burden falls on a few boroughs**, which would do most of the registering and enforcing. 
+- **It misses many commercial homes.** Homes available 140+ days and let 70+ pay business rates instead [@gov_selfcatering]: an estimated `{python} t_br_strict_pct` of target homes.
+- **Hosts can dodge it** by staying under thersholds or switching platform.
+- **The burden falls on a few central boroughs.**
 
 
-@fig-prof-pies and @fig-prof-top5-tax show how many homes we estimate would pay business rates rather than Council Tax.
+@fig-prof-pies shows how many homes would pay business rates rather than Council Tax, with a borough breakdown in the appendix (@fig-prof-top5-tax).2
 
 ```{python}
 #| label: fig-prof-pies
@@ -1843,89 +1744,36 @@ fig.savefig(idir / 'prof_both_tax_pies.png', dpi=150, bbox_inches='tight')
 plt.show()
 ```
 
-```{python}
-#| label: fig-prof-top5-tax
-#| fig-cap: "Professional landlord homes in the five boroughs with the most Broad homes: business rates or Council Tax. Both panels share one scale. Proxy for the 2023 rule (available 140+ nights, let 70+ nights). Source: Inside Airbnb."
-#| fig-pos: "H"
-
-fig, axes = plt.subplots(1, 2, figsize=(14, 5), sharex=True, sharey=True)        # same scale so Broad and Strict are comparable
-for ax, (label, s) in zip(axes, split.items()):
-    s = s.loc[top5[::-1]]                                                         # largest borough at the top of the chart
-    b0 = ax.barh(s.index, s['Business rates'], color=col['accent'], label='Business rates')
-    b1 = ax.barh(s.index, s['Council tax'], left=s['Business rates'], color=col['main'], label='Council tax')
-    ax.bar_label(b0, labels=[f"{v:,}" if v > 0 else '' for v in s['Business rates']], label_type='center', color='white', fontsize=9)
-    ax.bar_label(b1, labels=[f"{v:,}" if v > 0 else '' for v in s['Council tax']], label_type='center', color='white', fontsize=9)
-    ax.set_title(label)
-    ax.set_xlabel("Professional homes")
-    ax.grid(axis='x', alpha=0.3)
-axes[1].legend(loc='lower right')                                                # Strict panel has the empty space
-
-plt.tight_layout()
-fig.savefig(idir / 'prof_both_tax_top5_stacked.png', dpi=150, bbox_inches='tight')
-plt.show()
-```
-
-So while a register would reach around `{python} t_prof_broad_homes` homes, higher Council Tax would reach only `{python} t_ct_broad_pct` of them, and fewer of the busiest. This is why we recommend making professional lets pay more under whichever tax they fall.
+This is why we recommend making professional lets pay more under whichever tax they fall.
 
 ## Pros and cons of the proposal
 
 ::: {.callout-note title="For the Mayor"}
-**Pros**
+**Pros:**
+Closes the data gap that stops councils enforcing the 90-night rule [@ferreri2018], and an approach aimed at professional landlords is easy to defend.
 
-- Closes the data gap that stops councils enforcing the 90-night rule [@ferreri2018].
-- A phased start, aimed at professional landlords only, is easy to defend.
-- Builds an evidence base for future policy, and lets London act before the national register in March 2027.
-
-**Cons**
-
-- Duplicates powers that already exist: the national register [@gov_letting] and the second homes Council Tax premium [@dluhc2024premium; @lambeth2025].
-- Councils lack the staff to enforce it [@londoncouncils2020].
-- No legal definition of "professional landlord", so any threshold can be challenged.
+**Cons:**
+Duplicates the national register due to March 2027 [@gov_letting] and the second homs premium [@dluhc2024premium]; councils lack enforcement staff [@londoncouncils2020]
 :::
 
 ::: {.callout-note title="For the city"}
-**Pros**
+**Pros:**
+Fees can fund enforcement and check commercial lets pay the right tax.
 
-- Better data and enforcement across boroughs, and more accountability from platforms.
-- Fees and taxes can fund enforcement.
-- Lets boroughs check whether commercial lets pay the right tax.
-
-**Cons**
-
-- The most commercial homes pay business rates, often with full relief [@gov_selfcatering; @gov_sbrr], so higher Council Tax misses them.
-- Evidence suggests evasion is common as over a third of hosts ignored short-term let restrictions in Germany [@gauss2024].
-- Visitors could be pushed back into central hotels, with less spending in outer boroughs [@quattrone2016].
+**Cons:**
+Owners may "flip" to business rates, as in Wales [@welshgov2021], and over a third of German hosts ignored similar rules [@gauss2024]/
 :::
 
 ::: {.callout-note title="For residents"}
-**Pros**
+**Pros:**
+Some homes could return to renting, and occasional hosts can be exempted.
 
-- Fewer nuisance and safety problems.
-- Some homes could return to long-term renting.
-- Occasional hosts can be protected with a light-touch, exempt category.
-
-**Cons**
-
-- Ordinary hosts could be caught: `{python} t_single_host_pct` of hosts with an active entire home have only one.
-- Little evidence that rents would fall (ρ = `{python} t_rho` across boroughs; @gauss2024).
-- A register raises privacy concerns [@taylor2017].
+**Cons:**
+`{python} t_single_host_pct` of hosts have only one home and could be caught, and there is little evidence rents would fall (ρ = `{python} t_rho`).
 :::
 
-## Who gains and who pays
-- **Who gains:** renters and neighbours in central boroughs, if homes return to long-term letting. Councils, which gain data and fee income. Occasional hosts, if they are clearly exempt. Hotels, which face less competition.
-- **Who pays:** large operators, who face fees and checks; single-home hosts who rely on the income. Visitors, through higher prices [@gauss2024]. Businesses in outer boroughs that benefit from Airbnb guests.
+Costs and gains fall unevenly, with central boroughs doing most of the enforcing and seeing most homes returned, while large operators and visitors pay more. A London scheme should therefore build on the national register, adding the 90-night rule and fees that rise with the number of homes.
 
-### Unintended consequences
-- **Tax "flipping":** owners can move homes onto business rates to avoid higher Council Tax, as seen in Wales [@welshgov2021].
-- **Dodging the threshold:** hosts can keep their calendars just under the cut-off, or move to other platforms.
-- **Paperwork without enforcement:** without new funding, a register risks recording breaches it cannot act on.
-
-### Where the effects fall
-
-The costs and benefits would not be spread evenly. Professional letting is concentrated in central London, so `{python} t_prof_top3` would do most of the registering and enforcing, and see most of any homes returned. But letting beyond 90 nights happens in every borough (`{python} t_comp_lo_pct`-`{python} t_comp_hi_pct`), so outer boroughs cannot be ignored.
-
-## A national register is already coming 
-England's mandatory register of short-term lets is expected to begin in March 2027 [@gov_letting]. A London scheme should build on it rather than duplicate it, for example, by adding London's 90-night rule and higher fees for hosts with more homes.
 
 ### Social mobility 
 The debate began with the Mayor's Adviser on Social Mobility, making social mobility an important lens through which to assess short-term letting. Social mobility depends partly on people's ability to live near employment, education, and other opportunities. When homes are removed from the long-term housing market and used as short-term lets, access to these opportunities may become more difficult for young people and lower-income households. This concern is particularly relevant in London, where the average private rent reached £2,332 per month in the year to August 2026 [@gla2026housing].
@@ -2032,3 +1880,107 @@ md_table(proxy_tab.T)
 md_table(prof_tab.T)
 ```
 
+## Professional landlords: supporting figures
+```{python}
+#| label: tbl-prof-summary
+#| tbl-cap: "Professional landlords: hosts, homes, and the share likely to pay business rates or Council Tax. Strict is a subset of Broad. Business raates use a proxy for the 2023 rule (available 140+ nights, let 70+ nights). Source: Inside Airbnb."
+md_table(prof_summary)
+```
+
+```{python}
+#| label: fig-prof-rev-dot
+#| fig-cap: "Typical monthly Airbnb revenue per home (mediuan of annual revenue ÷ 12) against average monthly private rent, in the five boroughs with the most Broad professional homes. Revenue is gross, not profit. Source Inside Airbnb; ONS private rents."
+#| fig-pos: "H"
+
+fig, ax = plt.subplots(figsize=(9, 5))
+ypos = np.arange(len(cmp))
+group_cols = list(dot_groups)
+
+ax.hlines(ypos, cmp[group_cols].min(axis=1), cmp[group_cols].max(axis=1), color=col['grey'], zorder=0)
+
+colours = {'Broad': col['light`], 'Strict': col['main']}
+for c, colour in colours.items():
+    ax.scatter(cmp[c], ypos, color=colour, s=60, label=c, zorder=3)
+
+# average private rent: short dashed tick per boroug
+ax.vlines(cmp['avg private rent'], ypos - 0.28, ypos + 0.28, colors=col['accent'], linestyles='--', linewidth=1.8, zorder=2)
+
+handles, lables = ax.get_legend_handles_labels()
+handles.append(Line2D([0], [0], color=col['accent'], linestyle='--', linewidth=1.8))
+labels.append('avg private rent')
+ax.legend(handles, labels, loc='lower right')
+
+ax.set_yticks(ypos)
+ax.set_yticklabels(cmp.index)
+ax.invert_yaxis()
+ax.set_xlabel('£ per month')
+ax.set_title('Typical Airbnb revenue vs average private rent, top 5 boroughs')
+ax.grid(axis='x', alpha=0.3)
+fig.savefig(idir / 'prof_top5_revenue_vs_rent.png', dpi=150, bbox_inches='tight')
+plt.show()
+```
+
+
+```{python}
+#| label: fig-prof-maps
+#| fig-cap: "Broad and Strict professional homes in the three boroughs with the most Broad homes. Strict = Broad + booked more than 90 nights. Locations are jittered by up to about 150m. Source: Inside Airbnb."
+#| fig-pos: "H"
+
+fig, axes = plt.subplots(1, 3, figsize=(18, 7))
+for ax, b in zip(axes, top3):
+    g = pts_bs[pts_bs.borough == b]
+    boros[boros.borough == b].boundary.plot(ax=ax, color='black', lw=1)
+    for label, mask, colour, size in [('Other active entire homes',        ~g.prof_broad,                 col['grey'],   4),
+                                      ('Broad professional (not Strict)', g.prof_broad & ~g.prof_strict, col['light'],  8),
+                                      ('Strict professional',             g.prof_strict,                 col['accent'], 8)]:
+        d = g[mask]
+        d.plot(ax=ax, color=colour, markersize=size, alpha=0.7, label=f"{label} ({len(d):,})")
+    ax.legend(loc='lower left')
+    ax.set_title(b)
+    ax.set_axis_off()
+
+fig.savefig(idir / 'prof_both_maps_top3.png', dpi=150, bbox_inches='tight')
+plt.show()
+```
+
+
+```{python}
+#| label: fig-prof-hotspot
+#| fig-cap: "Broad and Strict professional homes per 1,000 dwellings by London borough, September 2026. City of London excluded (very few dwellings). Both maps share one scale. Sources: Inside Airbnb; MHCLG Live Table 125 (2025, provisional)."
+#| fig-pos: "H"
+
+vmax = m_h[['Broad', 'Strict']].max().max()          # same scale on both maps so they can be compared
+
+fig, axes = plt.subplots(1, 2, figsize=(14, 6))
+for ax, c in zip(axes, ['Broad', 'Strict']):
+    m_h.plot(column=c, cmap='Blues', vmin=0, vmax=vmax, edgecolor='grey', linewidth=0.5,
+             legend=True, legend_kwds={'shrink': 0.6}, ax=ax)
+    ax.set_title(f"{c} professional homes per 1,000 dwellings")
+    ax.set_axis_off()
+
+fig.savefig(idir / 'prof_both_hotspot.png', dpi=150, bbox_inches='tight')
+plt.show()
+```
+
+
+```{python}
+#| label: fig-prof-top5-tax
+#| fig-cap: "Professional landlord homes in the five boroughs with the most Broad homes: business rates or Council Tax. Both panels share one scale. Proxy for the 2023 rule (available 140+ nights, let 70+ nights). Source: Inside Airbnb."
+#| fig-pos: "H"
+
+fig, axes = plt.subplots(1, 2, figsize=(14, 5), sharex=True, sharey=True)        # same scale so Broad and Strict are comparable
+for ax, (label, s) in zip(axes, split.items()):
+    s = s.loc[top5[::-1]]                                                         # largest borough at the top of the chart
+    b0 = ax.barh(s.index, s['Business rates'], color=col['accent'], label='Business rates')
+    b1 = ax.barh(s.index, s['Council tax'], left=s['Business rates'], color=col['main'], label='Council tax')
+    ax.bar_label(b0, labels=[f"{v:,}" if v > 0 else '' for v in s['Business rates']], label_type='center', color='white', fontsize=9)
+    ax.bar_label(b1, labels=[f"{v:,}" if v > 0 else '' for v in s['Council tax']], label_type='center', color='white', fontsize=9)
+    ax.set_title(label)
+    ax.set_xlabel("Professional homes")
+    ax.grid(axis='x', alpha=0.3)
+axes[1].legend(loc='lower right')                                                # Strict panel has the empty space
+
+plt.tight_layout()
+fig.savefig(idir / 'prof_both_tax_top5_stacked.png', dpi=150, bbox_inches='tight')
+plt.show()
+```
