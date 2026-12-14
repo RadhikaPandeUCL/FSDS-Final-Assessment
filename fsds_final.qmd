@@ -1701,7 +1701,7 @@ Like Airbnb overall, professional letting is concentrated in central London, wit
 
 - **270 days, not 365.** Only `{python} t_exact365` homes are open all year, partly because booked nights count as unavailable. We tested 90-365 days, and since the counts shift with the threshold, they should be read as estimates.
 - **Bookings are estimated** from reviews [@insideairbnb], and revenue is missing from about one in six homes.
-- **What we leave out.** `{python} t_one_home_270` single-home hosts let a home most of the year. Counting any room type from multi-listing hosts would add `{python} t_extra_any` properties (`{python} t_extra_pct` on top of Broad). Other platforms are not covered either, so our counts are cautious.
+- **What we leave out.** `{python} t_one_home_270` single-home hosts let a home most of the year. Counting any room type from multi-listing hosts would add `{python} t_extra_any` properties (`{python} t_extra_pct` on top of Broad). Other platforms are not covered either, so our counts are cautious (@tbl-left-out).
 - **Business rates are a proxy.** We cannot test whether lets are short, and `{python} t_no_2025_strict` of target homes have no June 2025 record, so we count them as Council Tax. If they qualified instead, the business rates share would rise from `{python} t_br_strict_pct` to `{python} t_br_strict_pct_len`. The true figure is therefore a range.
   
 Focusing on hosts with several entire homes frames the problem around commercial landlords, so a different definition could change who the policy targets. We are confident in the overall pattern (a small, commercial group concentrated in central London), but less so in exact counts, which should guide further checks rather than set thresholds. 
