@@ -42,17 +42,16 @@ format:
 ## Declaration of Authorship
 Statement: We, Rosa Denby, Elena Gerosa, Elodie Nix and Radhika Pande, pledge our honour that the work presented in this assessment is our own. Where information has been derived from other sources, we confirm that this has been indicated in the work. Where GenAI has been used we confirm that we have abided by the module's AI guidelines and made its contribution to the final submission clear.
 
-Student Numbers: [ ,,26112034,26205585] 
+Student Numbers: [23124871,,26112034,26205585] 
 
 ## Generative AI Statement
 Keeping in line with the module's category 2 guidelines, we used AI in an assistive role. 
 
-- It was used to give feedback on teh structure of our cod and Quarto document (for example, flagging duplicated sections, analytical rules that were not applied consistently)
+- It was used to give feedback on the structure of our code and Quarto document (for example, flagging duplicated sections, analytical rules that were not applied consistently)
 
 - To explain code, Git, and rendering errors that we could not resolve using course material or online searches (ex. Our kernel kept crashing when trying to run the ipynb file, and it pointed out that it was because we were trying to load the full calendar file). 
 
-
-In every case, we reviewed the suggestion, made the changes ourselves, and checked that we fully understoof the result. Every text/source referenced has been read by at least one of us who made the decision to include it. All analytical decisiosn, interpreation and conclusion are our own. 
+In every case, we reviewed the suggestion, made the changes ourselves, and checked that we fully understood the result. Every text/source referenced has been read by at least one of us who made the decision to include it. All analytical decisions, interpretations and conclusions are our own. 
 
 {{< pagebreak >}}
 
@@ -1629,7 +1628,7 @@ plt.savefig(idir / 'harm_density_vs_rent_two_panel.png', dpi=150)
 plt.show()
 ```
 
-Councils also report more noise, anti-social behaviour and crime, including party houses [@booth2020], and visitors add pressure on services such as rubbish collection [@gla2020stl]. In New Orleans, residents held a mock funeral for neighbourhoods they felt had been lost to Airbnb tourism [@wachsmuth2018, p. 1151]. We could not measure these harms ourselves.
+Councils also report more noise, anti-social behaviour and crime, including party houses [@booth2020], and visitors add pressure on services such as rubbish collection [@gla2020stl]. We could not measure these harms ourselves.
 
 # Is Airbnb "Out of Control"? 
 
@@ -1798,6 +1797,7 @@ plt.show()
 ## Data and assumptions
 
 Our counts depend on a few choices and data limits:
+
 - **Why 270 days, not 365.** Only `{python} t_exact365` homes are open all 365 days, against `{python} t_330_homes` open for 330 or more. Hosts often block a few days for cleaning, repairs or their own use, and a booked night counts as unavailable, so the busiest homes look *less* available. We tested 90 to 365 days and chose 270 as a cautious middle ground. Counts shift a lot with the threshold, so treat them as estimates. 
 
 - **Single-home hosts are left out.** `{python} t_one_home_270` hosts let one home most of the year. One home does not make someone a landlord, but the homes are still lost to renting, and the 90 night rule already covers them. 
@@ -1805,6 +1805,9 @@ Our counts depend on a few choices and data limits:
 - **Revenue is missing** for about one in six homes, more often for non-professional ones, so the revenue share is likely slightly high. Nights booked has no gaps. 
 - **Availability looks forward, bookings look back.** We assume hosts behave similarly across both years.
 - **What we leave out.** We only count entire homes on Airbnb. Including rooms and other listing types open most of the year would add `{python} t_extra_any` properties (+`{python} t_extra_pct`), and professional hosts list a further `{python} t_inactive_broad` entire homes with no recent reviews. Hosts with several accounts and other platforms are also missed, so our counts are likely an underestimate. 
+
+These choices shape our conclusions. By focusing on entire homes and hosts with more than one, we frame the problem around commercial landlords and lost housing. It gives less weight to private rooms and single-home hosts, and a different definition could change who a policy targets. Our figures should guide further checks.
+
 
 ## What the opposition's proposal would reach
 
