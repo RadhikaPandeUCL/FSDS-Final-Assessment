@@ -1411,6 +1411,11 @@ t_exact365         = f"{(ae_homes.availability_365 == 365).sum():,}"
 t_330_homes        = f"{(ae_homes.availability_365 >= 330).sum():,}"
 t_one_home_270     = f"{ae_homes[ae_homes.prof_1_broad].host_id.nunique():,}"
 
+# --- what we leave out (from left-out chunk E5) ---
+t_extra_any        = f"{len(extra):,}"                                    # extra properties if any room type counted
+t_extra_pct        = f"{len(extra) / len(broad_ids):.0%}"                 # as % of Broad homes
+t_inactive_broad   = f"{int((df.is_entire & ~df.is_active & df.host_id.isin(broad_hosts)).sum()):,}"   # inactive entire homes of Broad hosts
+
 # check 
 print(t_prof_strict)
 ```
@@ -1445,11 +1450,11 @@ print(t_prof_strict)
 
 # Executive Summary
 
-Airbnb is not out of control across London, but it is in central boroughs, and the rules meant to control it are not working. Active entire-home Airbnbs are under 1% of London's homes, but in Westminster 1 in `{python} t_wm_1in` homes is one. An estimated `{python} t_pct_over90` are booked beyond the 90-night limit.
+**Airbnb is not out of control across London, but it is in central boroughs, and the rules meant to control it are not working.** Active entire-home Airbnbs are under 1% of London's homes, but in Westminster 1 in `{python} t_wm_1in` homes is one. An estimated `{python} t_pct_over90` are booked beyond the 90-night limit.
 
-We define professional landlords as hosts with more than one entire home, open for short-term letting most of the year: `{python} t_prof_strict`-`{python} t_prof_broad` hosts, running `{python} t_prof_homes`-`{python} t_prof_broad_homes` homes. The opposition's register would cover about `{python} t_prof_broad_homes` homes, but higher Council Tax would reach only `{python} t_ct_broad_pct` of them: the busiest homes pay business rates instead. 
+We define professional landlords as hosts with more than one entire home, open for short-term letting most of the year: `{python} t_prof_strict`–`{python} t_prof_broad` hosts, running `{python} t_prof_homes`–`{python} t_prof_broad_homes` homes. The opposition's register would cover about `{python} t_prof_broad_homes` homes, but higher Council Tax would miss many of the busiest: an estimated `{python} t_br_strict_pct` of target homes pay business rates instead.
 
-The proposal's main benefit  is better data  councils. Its main risk is duplicating the national register due in 2027 while missing the operators it targets. Framed well, it protects homes for Londoners and the ordinary hosts who use Airbnb to afford living here. We recommend registering all hosts, targeting enforcement in central boroughs, and making professional lets pay more under whichever tax they fall.
+The proposal's main benefit is better data for councils. Its main risk is duplicating the national register due in 2027 while missing the operators it targets. Framed well, it protects homes for Londoners and the ordinary hosts who use Airbnb to afford living here. **We recommend registering all hosts, targeting enforcement in central boroughs, and making professional lets pay more under whichever tax they fall.**
   
 # The Issue and Context
 
@@ -1673,28 +1678,18 @@ Central boroughs have a meaningful share of homes on Airbnb and lose the most to
 
 # Enforcing Regulation 
 
-<<<<<<< HEAD
 ## Defining professional landlords
-=======
-## Who would be affected and where?
->>>>>>> 845a31118ac31eb4b146479467960ecd60141272
 
 
-<<<<<<< HEAD
-Under the opposition's proposal, all "professional landlords" would be forced to register. At present, there is no legal definiton of a "professional landlord", and the opposition's does not clarfiy on this. In our analysis, a professional landlord is defined by the way a home is used. This matters because the problem the Mayor faces is homes being taken out of long-term renting, and that depends on how intensively a home is let.
-
-For our analysis, **a professional ladlord is a host with more than one entire home, kept open for short-term letting for most of the year (270 days or more).** Within this group, our **target group** is homes also booked for more than 90 nights a year, in line with London's existing 90-night limit.
-=======
 Under the opposition's proposal, all "professional landlords" would be forced to register. At present, there is no legal definition of a "professional landlord", and the opposition does not offer clarity on this. In our analysis, a professional landlord is defined by the way a home is used. This matters because the problem the Mayor faces is homes being taken out of long-term renting, and that depends on how intensively a home is let.
 
-For the purpose of our analysis, under the proposed scheme, a professional landlord would be a host with at least one entire home kept open for short-term letting for most of the year (270 days or more). We focus on a target group within these, hosts owning homes booked for more than 90 nights a year (aligning with the London's preexisting 90 day policy limit. 
->>>>>>> 845a31118ac31eb4b146479467960ecd60141272
+For our analysis, **a professional landlord is a host with more than one entire home, kept open for short-term letting for most of the year (270 days or more).** Within this group, our **target group** is homes also booked for more than 90 nights a year, in line with London's existing 90-night limit.
 
+<!-- TODO: flow chart here? -->
 
-#### note for elena: maybe we could just explain the below in commented code and in the briefing only talk about why they are bothering us.
 Each step rules out a different kind of host:
 - **Entire homes.** Someone letting a room usually still lives there, so no home is lost. 
-- **More than one home.** Letting several homes is what makes someone as landlord rather than a resident 
+- **More than one home.** Letting several homes is what makes someone a landlord rather than a resident.
 - **Open 270+ days.** Residents block out most of their calendar, so a home open nine months a year is unlikely to be anyone's main home. This shows what the host intends. 
 - **Booked beyond 90 nights.** London's legal limit without planning permission since 2015 [@gla_stl; @londoncouncils2020]. This shows how the home is actually used.
 
@@ -1707,42 +1702,26 @@ Each step rules out a different kind of host:
 md_table(step_tab)
 ```
 
-## Why should we target professional landlords in London?
-Airbnb has been a way for residents to earn extra income from a spare room, or from their home while they were away. Professional landlords are different, for them short-term letting is a business. In New York, hosts with several entire homes made up a large part of Airbnb's business, and Airbnb removed many of their listings just before publishing its own data [@cox2016].
+## Why professional landlords matter
+Airbnb has been a way for residents to earn extra income from a spare room, or from their home while they were away. Professional landlords are different: for them, short-term letting is a business. In New York, hosts with several entire homes made up a large part of Airbnb's business, and Airbnb removed many of their listings just before publishing its own data [@cox2016].
 
 The reason is financial. Where short-term lets earn more than long-term rents, landlords have an incentive to move homes out of the rental market altogether [@wachsmuth2018]. In London, the Greater London Authority estimates that short lets out-earn long-term renting once they are booked for more than about 190 nights a year [@gla2020stl]. Because people still need somewhere to live when rents rise, even a modest loss of homes in high-demand areas can push rents up for the people who remain [@horn2017].
 
-<<<<<<< HEAD
-These landlords are also the most likely to break exisiting rules, and the hardest to catch. Councils already struggle to enforce the 90-night limit, because they cannot see how many nights a home is booked [lonondcouncils2020]. Separating professional landlords from ordinary hosts is therefore the frist step towards a policy that targets the source of the problem without penalising residents who let their home occasionally.
+These landlords are also the most likely to break existing rules, and the hardest to catch. Councils already struggle to enforce the 90-night limit, because they cannot see how many nights a home is booked [@londoncouncils2020]. Separating professional landlords from ordinary hosts is therefore the first step towards a policy that targets the source of the problem without penalising residents who let their home occasionally.
 
 ## A small group with a large share
-`{python} t_prof_broad` hosts meet out definition, running `{python} t_prof_broad_homes` homes: `{python} t_prof_broad_pct` of active entire homes. Of these, **`{python} t_prof_strict` hosts let `{python} t_prof_homes` homes beyond 90 nights (`{python} t_prof_homes_pct`). That is our target group.
-
-( summary table??) 
-
-It is small but busy. It takes `{python} t_prof_nights` of all nights booked and an estimated `{python} t_prof_rev_share` of rvenue. It is also uneven: just `{python} t_big_hosts` hosts with 10 or more target homes control `{python} t_big_hosts_pct` of them
-=======
-Moroever, these landlords are also the ones who are at-risk of non-compliance with existing policies,
-
-## How many are there 
-`{python} t_prof_broad` hosts meet out definition, running `{python} t_prof_broad_homes` homes: `{python} t_prof_broad_pct` of active entire homes. Of these, **`{python} t_prof_strict` hosts let `{python} t_prof_homes` homes beyond 90 nights (`{python} t_prof_homes_pct`). That is our target group.
+`{python} t_prof_broad` hosts meet our definition, running `{python} t_prof_broad_homes` homes: `{python} t_prof_broad_pct` of active entire homes. Of these, **`{python} t_prof_strict` hosts let `{python} t_prof_homes` homes beyond 90 nights** (`{python} t_prof_homes_pct`). That is our target group.
 
 ```{python}
 #| label: tbl-prof-summary
 #| tbl-cap: "Professional landlords: hosts, homes, and the share likely to pay business rates or Council Tax. Strict is a subset of Broad. Business rates use a proxy for the 2023 rule (available 140+ nights, let 70+ nights). Source: Inside Airbnb."
 md_table(prof_summary)
 ```
->>>>>>> 845a31118ac31eb4b146479467960ecd60141272
 
 
-<<<<<<< HEAD
-Like Airbnb overall, professional letting is concentrated in the centre. `{python} t_prof_top_boro` has the most target homes (`{python} t_prof_top_boro_n`) and the top three boroughs (`{python} t_prof_top3`) hold `{python} t_prof_top3_share` of them.
+It is small but busy. It takes `{python} t_prof_nights` of all nights booked and an estimated `{python} t_prof_rev_share` of revenue. It is also uneven: just `{python} t_big_hosts` hosts with 10 or more target homes control `{python} t_big_hosts_pct` of them.
 
-(Maybe a dot plot diagram) 
-=======
-It is small but busy. It takes `{python} t_prof_nights` of all nights booked and an estimated `{python} t_prof_rev_share` of revenue. It is also uneven: just `{python} t_big_hosts` hosts with 10 or more target homes control `{python} t_big_hosts_pct` of them
-
-It also pays. A typical target home earns an estimated `{python} t_prof_median_rev` a year, against `{python} t_ldn_rent_annual` for a year of average London rent, of `{python} t_rev_x_rent_min`-`{python} t_rev_x_rent_max` times a year's rent depending on the borough. These are gross figures, before cleaning, feeds and empty nights, but they help explain why these homes stay on Airbnb.
+It also pays. A typical target home earns an estimated `{python} t_prof_median_rev` a year, against `{python} t_ldn_rent_annual` for a year of average London rent, or `{python} t_rev_x_rent_min`–`{python} t_rev_x_rent_max` times a year's rent depending on the borough. These are gross figures, before cleaning, fees and empty nights, but they help explain why these homes stay on Airbnb.
 @fig-prof-rev-dot compares typical monthly Airbnb revenue with average private rent in the five boroughs with the most Broad homes.
 
 ```{python}
@@ -1777,12 +1756,9 @@ ax.grid(axis='x', alpha=0.3)
 fig.savefig(idir / 'prof_top5_revenue_vs_rent.png', dpi=150, bbox_inches='tight')
 plt.show()
 ```
-Like Airbnb overall, professional letting is concentrated in the centre. `{python} t_prof_top_boro` has the most target homes (`{python} t_prof_top_boro_n`) and the top three boroughs (`{python} t_prof_top3`) hold `{python} t_prof_top3_share` of them.
->>>>>>> 845a31118ac31eb4b146479467960ecd60141272
+A small group of hosts therefore accounts for a large share of Airbnb activity, and it is this group that policy should target.
 
-**Verdict: a small group of hosts, mostly in central London, accounts for a large share of Airbnb activity.**
-
-## Where are they?
+## Concentrated in central London
 Professional letting follows the same pattern as Airbnb overall: it is concentrated in central London. `{python} t_prof_top_boro` has the most target homes (`{python} t_prof_top_boro_n`), and the top three boroughs (`{python} t_prof_top3`) hold `{python} t_prof_top3_share` of them. Any policy aimed at professional landlords will therefore be felt most in a few central boroughs, where housing pressure is already highest.
 
 
@@ -1827,27 +1803,26 @@ fig.savefig(idir / 'prof_both_hotspot.png', dpi=150, bbox_inches='tight')
 plt.show()
 ```
 
-**In short: professional landlords are concentrated where Airbnb is already densest.**
 
-## Explain data wrangling, the assumptions we made 
+## Data and assumptions
 
-Out counts depend on a few choices and data limits:
+Our counts depend on a few choices and data limits:
 - **Why 270 days, not 365.** Only `{python} t_exact365` homes are open all 365 days, against `{python} t_330_homes` open for 330 or more. Hosts often block a few days for cleaning, repairs or their own use, and a booked night counts as unavailable, so the busiest homes look *less* available. We tested 90 to 365 days and chose 270 as a cautious middle ground. Counts shift a lot with the threshold, so treat them as estimates. 
 
 - **Single-home hosts are left out.** `{python} t_one_home_270` hosts let one home most of the year. One home does not make someone a landlord, but the homes are still lost to renting, and the 90 night rule already covers them. 
-- **Bookings are estimated** from reviews [@insideairbnb], so homes whos guests rarely review are undercounted.
--**Revenue is missing** for about one in six homes, more often for non-professional ones, so the revenue share is likely slightly high. Nights booked has no gaps. 
-- **Availability looks forwards, bookings look back.** We assume hosts behave similarly across both years.
--**Airbnb entire homes only.** Room-by-room lets, multiple accounts and other platforms are missed, so our counts are likely an underestimate. 
+- **Bookings are estimated** from reviews [@insideairbnb], so homes whose guests rarely review are undercounted.
+- **Revenue is missing** for about one in six homes, more often for non-professional ones, so the revenue share is likely slightly high. Nights booked has no gaps. 
+- **Availability looks forward, bookings look back.** We assume hosts behave similarly across both years.
+- **What we leave out.** We only count entire homes on Airbnb. Including rooms and other listing types open most of the year would add `{python} t_extra_any` properties (+`{python} t_extra_pct`), and professional hosts list a further `{python} t_inactive_broad` entire homes with no recent reviews. Hosts with several accounts and other platforms are also missed, so our counts are likely an underestimate. 
 
-## How many properties would be affected by the opposition’s proposal?
+## What the opposition's proposal would reach
 
 The register would cover `{python} t_prof_broad_homes` homes run by `{python} t_prof_broad` hosts. Higher Council Tax would reach far fewer:
 
 <!-- TODO: rewrite with the final numbers. Under our new definition, a large share of Broad (and some Strict) homes come out as Council Tax under the 140/70 proxy -- check against t_ct_broad_pct and t_ct_strict_pct. -->
-- **It misses most commercial homes.** Inn England, a home available 140+ days and let 70+ pays business rates, not Council Tax [@gov_selfcatering]. Every target home passes this test. Even in the broad group, an estimated `{python} t_br_broad_pct` (`{python} t_br_broad_n` homes) would pay business rates, leaving `{python} t_ct_broad_n` (`{python} t_ct_broad_pct`) for Council Tax.
-- **Hosts can dodge the cut off** by keeping calendars just under the line or moving platform. In Germany, over a third of hosts ignored limits on short lets [@gauss2024]
--**The burden falls on a few boroughs**, which would do most of the registering and enforcing. 
+- **It misses many of the most commercial homes.** In England, a home available 140+ days and let 70+ pays business rates, not Council Tax [@gov_selfcatering]. We estimate `{python} t_br_strict_pct` of target homes would pay business rates, leaving `{python} t_ct_strict_pct` on Council Tax. In the broad group, `{python} t_br_broad_pct` (`{python} t_br_broad_n` homes) would pay business rates, leaving `{python} t_ct_broad_n` (`{python} t_ct_broad_pct`) for Council Tax.
+- **Hosts can dodge the cut off** by keeping calendars just under the line or moving platform. In Germany, over a third of hosts ignored limits on short lets [@gauss2024].
+- **The burden falls on a few boroughs**, which would do most of the registering and enforcing. 
 
 
 @fig-prof-pies and @fig-prof-top5-tax show how many homes we estimate would pay business rates rather than Council Tax.
@@ -1896,35 +1871,35 @@ fig.savefig(idir / 'prof_both_tax_top5_stacked.png', dpi=150, bbox_inches='tight
 plt.show()
 ```
 
-Verdict: a register would reach around `{python} t_prof_broad_homes` homes, but higher Council Tax only `{python} t_ct_broad_pct` of them, and none of the busiest.**
+So while a register would reach around `{python} t_prof_broad_homes` homes, higher Council Tax would reach only `{python} t_ct_broad_pct` of them, and fewer of the busiest. This is why we recommend making professional lets pay more under whichever tax they fall.
 
-## Pros and cons? (for the Mayor, for residents, and for the city
+## Pros and cons of the proposal
 ||Pros|Cons|
 |---|---|---|
-|**Mayor**| loses the data gap that stops councils enforcing the 90-night rule [@ferreri2018]. A phased start, aimed at professional landlords only, is easy to defend. Builds an evidence base for future policy, and lets London act before the national register in March 2027.|Duplicates powers that already exist: the national register [@propertymark2026] and the second homes Council Tax premium [@dluhc2024premium; @lambeth2025]. Councils lack the staff to enforce it [@londoncouncils2020]. No legal definition of "professional landlord", so any threshold can be challenged.|
+|**Mayor**| Closes the data gap that stops councils enforcing the 90-night rule [@ferreri2018]. A phased start, aimed at professional landlords only, is easy to defend. Builds an evidence base for future policy, and lets London act before the national register in March 2027.|Duplicates powers that already exist: the national register [@gov_letting] and the second homes Council Tax premium [@dluhc2024premium; @lambeth2025]. Councils lack the staff to enforce it [@londoncouncils2020]. No legal definition of "professional landlord", so any threshold can be challenged.|
 |**City**| Better data and enforcement across boroughs. More accountability from platforms. Fees and taxes can fund enforcement. Lets boroughs check whether commercial lets pay the right tax.| The most commercial homes pay business rates, often with full relief [@gov_selfcatering; @gov_sbrr], so higher Council Tax misses them. More than a third of hosts ignored similar rules in Germany [@gauss2024]. Visitors could be pushed back into central hotels, with less spending in outer boroughs [@quattrone2016].|
-|**Residents**|Fewer nuisance and safety problems. Some homes could return to long-term renting. Occasional hosts can be protected with a light-touch, exempt category.| Ordinary hosts could be caught, about 80% of hosts with an active entire home have only one [@horn2017]. Little evidence that rents would fall (r = `{python} t_r` across boroughs; [gausse2024]). A register raises privacy concerns [@taylord2017].|
+|**Residents**|Fewer nuisance and safety problems. Some homes could return to long-term renting. Occasional hosts can be protected with a light-touch, exempt category.| Ordinary hosts could be caught: `{python} t_single_host_pct` of hosts with an active entire home have only one. Little evidence that rents would fall (ρ = `{python} t_rho` across boroughs; @gauss2024). A register raises privacy concerns [@taylor2017].|
 
-## Who benefits and who bears it
--**Who benefits**: renters and neighbours in central boroughs, if homes return to long-term letting. Councils, which gain data and fee income. Occasional hosts, if they are clearly exempt. Hotels, which face less competition.
--**Who bears the costs**: Large operators, who face fees and checks, single-home hosts who rely on the income. Visitors, through higher prices [@gauss2024]. Businesses in outer boroughs that benefit from Airbnb guests.
+## Who gains and who pays
+- **Who gains:** renters and neighbours in central boroughs, if homes return to long-term letting. Councils, which gain data and fee income. Occasional hosts, if they are clearly exempt. Hotels, which face less competition.
+- **Who pays:** large operators, who face fees and checks; single-home hosts who rely on the income. Visitors, through higher prices [@gauss2024]. Businesses in outer boroughs that benefit from Airbnb guests.
 
-###Unintended consequences 
--**Tax "flipping":** owners can move homes onto business rates to avoid higher Council Tax, as seen in Wales [@welshgov2021].
--**Dodging the threshold:** hosts can keep their calendars just under the cutoff, or more to other platforms.
--**Paperwork without enforcement:** without new funding, a register risks recording breaches it cannot act on.
+### Unintended consequences
+- **Tax "flipping":** owners can move homes onto business rates to avoid higher Council Tax, as seen in Wales [@welshgov2021].
+- **Dodging the threshold:** hosts can keep their calendars just under the cut-off, or move to other platforms.
+- **Paperwork without enforcement:** without new funding, a register risks recording breaches it cannot act on.
 
-### Who is affected, and where
+### Where the effects fall
 
-The costs and benefits would be spread evenly. Professional letting is concentrated in central London, so Westminster, Kensington and Chelsea and Camden would do most of the registering and enforcing, and see most of any homes returned. But letting beyond 90 nights happens in every borough (`{python} t_comp_lo_pct`-`{python} t_comp_hi_pct`), so outer boroughs cannot be ignored.
+The costs and benefits would not be spread evenly. Professional letting is concentrated in central London, so `{python} t_prof_top3` would do most of the registering and enforcing, and see most of any homes returned. But letting beyond 90 nights happens in every borough (`{python} t_comp_lo_pct`-`{python} t_comp_hi_pct`), so outer boroughs cannot be ignored.
 
 ## A national register is already coming 
-England's mandatory register of short-term lets is due to be fully running by March 2027 [@propertymark2026]. A London scheme should build on it rather than duplicate it, for example, by adding London's 90-night rule and higher fees for hosts with more homes.
+England's mandatory register of short-term lets is expected to begin in March 2027 [@gov_letting]. A London scheme should build on it rather than duplicate it, for example, by adding London's 90-night rule and higher fees for hosts with more homes.
 
 ### Social mobility 
 The debate began with the Mayor's Adviser on Social Mobility, making social mobility an important lens through which to assess short-term letting. Social mobility depends partly on people's ability to live near employment, education, and other opportunities. When homes are removed from the long-term housing market and used as short-term lets, access to these opportunities may become more difficult for young people and lower-income households. This concern is particularly relevant in London, where the average private rent reached £2,332 per month in the year to August 2026 [@gla2026housing].
 
-However, for some residents, occasional hosting provides additional income that helps them afford to remain [@horn2017] in London. Airbnb's own UK data suggests that 40% of hosts use this income to help pay for their home [@airbnb_ukhousing]. Yet the benefits of hosting are unlikely to be distributed evenly, as require property ownership [@bivens2019]. Furthermore, our data does not include information on hosts' incomes, limiting our ability to assess who benefits most.
+However, for some residents, occasional hosting provides additional income that helps them afford to remain in London. Airbnb's own UK data suggests that 40% of hosts use this income to help pay for their home [@airbnb_ukhousing]. Yet the benefits of hosting are unlikely to be distributed evenly, as hosting requires owning property [@bivens2019]. Furthermore, our data does not include information on hosts' incomes, limiting our ability to assess who benefits most.
 
 From a social mobility perspective, these findings support policies that distinguish between occasional hosting and commercial short-term letting. Restricting the large-scale conversion of homes to short-term accommodation could help preserve access to housing and the opportunities associated with living in London, while still allowing residents to supplement their income through home-sharing. However, the evidence does not allow us to conclude that such measures would directly improve social mobility or reduce housing costs. Nor does this argument justify the subletting of social housing, which is prohibited [@gov_airbnbfraud].
 
