@@ -42,12 +42,22 @@ format:
 ## Declaration of Authorship
 Statement: We, Rosa Denby, Elena Gerosa, Elodie Nix and Radhika Pande, pledge our honour that the work presented in this assessment is our own. Where information has been derived from other sources, we confirm that this has been indicated in the work. Where GenAI has been used we confirm that we have abided by the module's AI guidelines and made its contribution to the final submission clear.
 
-Student Numbers: [ ,,,26205585] 
+Student Numbers: [ ,,26112034,26205585] 
+
+## Generative AI Statement
+Keeping in line with the module's category 2 guidelines, we used AI in an assistive role. 
+
+- It was used to give feedback on teh structure of our cod and Quarto document (for example, flagging duplicated sections, analytical rules that were not applied consistently)
+
+- To explain code, Git, and rendering errors that we could not resolve using course material or online searches (ex. Our kernel kept crashing when trying to run the ipynb file, and it pointed out that it was because we were trying to load the full calendar file). 
+
+
+In every case, we reviewed the suggestion, made the changes ourselves, and checked that we fully understoof the result. Every text/source referenced has been read by at least one of us who made the decision to include it. All analytical decisiosn, interpreation and conclusion are our own. 
 
 {{< pagebreak >}}
 
 
-<!--  ANALYSIS SET UP-- all out:false so nothing actually prints  -->
+<!--  ANALYSIS SET UP-- output:false so nothing actually prints  -->
 
 ```{python}
 #| label: setup
@@ -57,84 +67,92 @@ Student Numbers: [ ,,,26205585]
 # A) SET UP: packages, parameters, analytical dec, testing switch, download cache, ref files
 # **********************************************************************
 
-# --- packages + versions ---
+# --- PACKAGES + VERSIONS ---
+## all of these are within the sds2026 container, so nothing needs installing.
+## if someone were to run this outside the container, they would need to check they have these installed and check their environment version against ours. 
 
-# core packages
+# CORE PACKAGES
 from pathlib import Path # does file/folder paths on the os
 from functools import wraps # decorators
 
-# data + spatial
-from requests import get #downloading files from urls inside cached data
-import numpy as np # math stuff
+# DATA + SPATIAL
+from requests import get #downloading files from urls
+import numpy as np # math / numerical
 import pandas as pd # loads, cleans, filters, groups, merges, saves
 import geopandas as gpd # all the spatial stuff
 import matplotlib.pyplot as plt # charts & maps
-import duckdb as db # sql stuff
+import duckdb as db # sql stuff-- used for the calendar file, which was too big for pandas (the kernel kept dying) 
 import mapclassify as mc # class breaks for maps
 
-# record versions so anyone can compare environments
+# record versions
 for lib in [np, pd, gpd, db, mc]:
     print(f"{lib.__name__}: {lib.__version__}")
 
-# so charts use the same font as the PDF headings
+# fonts: so charts use same font as pdf headings (we checked and this was already installed in the container) 
 plt.rcParams['font.family'] = 'Hanken Grotesk'
 
-# --- file parameters ---
-# set up for repro
-## change ymd to run analysis on new inside airbnb release
+# --- FILE PARAMETERS ---
+# change ymd to re-run entire analysis on newer inside airbnb release
 ymd  = '20260917'
 city = 'London'
 host = 'https://orca.casa.ucl.ac.uk'
 
-# url from parameters
+# main listings and calendar (this is a CASA mirror of Inside Airbnb-- if the host url changed, then the analysis wouldn't run)
 url  = f'{host}/~jreades/data/{ymd}-{city}-listings.csv.gz'
 cal_url = f'{host}/~jreades/data/{ymd}-{city}-calendar.csv.gz'
 
-## earlier listings on orca for time series graph
+# earlier listings on orca for time series graph-- used only for the 2016-2026 trend 
+## no snapshots were available for 2017-2018 on the mirror 
 snapshot = ['20160202', '20191100', '20201100', '20211100', '20220910',
              '20230906', '20240614', '20250615', '20260917']
 
-# external data, hosted on our github repo (see ext/SOURCES.md for source info)
+# external data, hosted on our github repo (see ext/SOURCES.md for source info on sources, dates, and notes)
 gh = 'https://github.com/RadhikaPandeUCL/FSDS-Final-Assessment/blob/main/ext'
 
-## geog/admin boundary data
+## geog/admin boundary data: from FSDS module repo
 boros_url = 'https://github.com/jreades/fsds/blob/master/data/src/Boroughs.gpkg?raw=true'
 
-# ?raw=true basically just gives us the file's actual contents and not everything else on the github page
-dwellings_src = f'{gh}/LiveTable125.ods?raw=true'#tot dwellings by bor by year
-rent_src = f'{gh}/popr_local.xlsx?raw=true'     # ONS private rents by borough
+# ?raw=true returns the file itself & not everything else on the github page
+dwellings_src = f'{gh}/LiveTable125.ods?raw=true'   # MHCLG dwellings by borough & year
+rent_src = f'{gh}/popr_local.xlsx?raw=true'         # ONS private rents by borough
 ashe_src = f'{gh}/ashe_table8_7a_annual_pay_gross_2026prov.xlsx?raw=true'   # ASHE 8.7a median annual pay
 
 # set up relative paths so qmd can run on any laptop
-rdir = Path('data/raw') # raw downloads
+rdir = Path('data/raw')   # raw downloads
 cdir = Path('data/clean') # cleaned & tidied data
-gdir = Path('data/geo') # spatial data, boundaries
-idir = Path('img') # saved figures/maps/charts
+gdir = Path('data/geo')   # spatial data, boundaries
+idir = Path('img')        # saved figures/maps/charts
 
-# create folders if missing on os (it wont give error if they already exist)
+# create folders if missing on local machine (it wont give error if they already exist)
 ## set up mkdir but then looping over the list
 for d in [rdir, cdir, gdir, idir]:
     d.mkdir(parents=True, exist_ok=True)
 
 # --- dictionary of analytical decisions ---
 cfg = dict(
-    # defining the population
-    room_type = 'Entire home/apt',
-    min_reviews_ltm = 1, # active defined as this many reviews in last 12 months
-    active_days = 365,        # THE rule: last_review within this many days of the scrape date,
-    # essential --> rows missing any of these are dropped
+
+# defining the population
+    room_type = 'Entire home/apt', # we count entire homes only to connect with definiton of real harm coming from homes being taken out of long term housing stock
+    min_reviews_ltm = 1,           # active defined as this many reviews in last 12 months; used to check against inside airbnb's own count 
+    active_days = 365,        # THE active rule: last_review within this many days of the scrape date; listings can stay online after they stop being let 
+    
+# essential --> rows missing any of these are dropped: deemed essential bc these are needed to count, map and estimate nights 
     essential = ['id','host_id','latitude','longitude',
-                 'room_type','last_review','estimated_occupancy_l365d'],  # needed to count and map
-    essential_compliance = ['host_id', 'estimated_occupancy_l365d'],           # dropped only inside Compliance
+                 'room_type','last_review','estimated_occupancy_l365d'], 
+    essential_compliance = ['host_id', 'estimated_occupancy_l365d'],  # rechecked in compliance as safety net/sanity check 
+
+ # updating to remove city of london from brorough comparisons but kept in London-wide totals
+    exclude_boros = ['City of London'],   # very few homes so rates are sensitive
 
     price_max = 2000, # flag night prices above this to check
-    multi_threshold = 1, # hosts with >= this many entire home listings
+
+# professional landlords: hosts wth more than this many active entire homes
+    multi_threshold = 1, 
 
     # scale & concentration
-    growth_from = '20160202', # oldest/base snapshot for looking at growth
-    top_10 = 0.10, # listings in top 10%
+    growth_from = '20160202', # base snapshot for growth from 2016
 
-    # compliance: 90 day rule
+    # compliance: 90 day rule (london's limit on short term letting without planning permission)
     limit = 90,
 
     # external data
@@ -147,6 +165,7 @@ cfg = dict(
 # --- testing switch ---
 ## if testing = True: only first 10,000 rows are laoded -- just for quick looks-- not valid for report!
 ## if testing = False: full data -- we need to have it set to false when doing stuff for the actual report
+
 testing = False
 
 if testing:
@@ -160,17 +179,22 @@ else:
 
 # --- download cache ---
 # use this to check if data is already downlaoded in the folder or not
+## this creates the decorator so everytime we run cache_data(), the check runs first to see if we need to download the data or not
 
-def check_cache(f): #this creates the decorator so everytime we run cache_data(), the check runs first to see if we need to download the data or not
+def check_cache(f): 
     @wraps(f)
-    def wrapper(src:str, dst:str, min_size=100) -> Path: # src= website address, dst= local folder, min_size = the smallest file in bytes
+    def wrapper(src:str, dst:str, min_size=100) -> Path: 
+# src= website address, dst= local folder, min_size = the smallest file in bytes, if smaller than 100 its treated as failed and tries to fetch again 
         if src.find('?') == -1:
-            url = Path(src) # this line and one above: if the url has no ? in it, use the whole url
+            url = Path(src) 
+# this line and one above: if the url has no ? in it, use the whole url
         else:
             url = Path(src[:src.find('?')]) #cuts everything off from ? onwards
-        fn  = url.name  # extracts the filename
-        dsn = Path(f"{dst}/{fn}") # destination filename aka builds local path
-        # the below code says to reuse the local copy if it already exists and sets the min size (if its super tiny, it will redownload)
+        fn  = url.name                      # extracts the filename
+        dsn = Path(f"{dst}/{fn}")           # destination filename aka builds local path
+
+# the below code says to reuse the local copy if it already exists and sets the min size (if its super tiny, it will redownload)
+
         if dsn.is_file() and dsn.stat().st_size > min_size:
             print(f"+ {dsn} found locally!")
             return(dsn) #hands back local path w/o downloading
@@ -179,17 +203,19 @@ def check_cache(f): #this creates the decorator so everytime we run cache_data()
             return(f(src, dsn))
     return wrapper
 
-@check_cache # checks to see if the data is already there-- if it isn't, it will download, save in the folder and give you the location
+@check_cache 
+# checks to see if the data is already there-- if it isn't, it will download, save in the folder and give you the location
+
 def cache_data(src:Path, dst:Path) -> str:
-    if not dst.parent.exists(): # If it isn't existing, it is created
+    if not dst.parent.exists():         # If it isn't existing, it is created
         dst.parent.mkdir(parents=True, exist_ok=True)
 
     response = get(src, timeout=60)
-    response.raise_for_status()                      # stops on 404/500 instead of saving it
+    response.raise_for_status()         # stops on 404/500 instead of saving it
     if response.content[:200].lower().lstrip().startswith((b"<!doctype html", b"<html")):
         raise ValueError(f"{src} returned a web page, not data")
 
-    with dst.open(mode='wb') as file:                # only open the file once we know the data is good
+    with dst.open(mode='wb') as file:   # only open the file once we know the data is good
         file.write(response.content)
 
     print(' + Done downloading...')
@@ -224,6 +250,7 @@ print(f" Done with A) SET UP")
 
 ```
 
+
 ``` {python}
 #| label: get-data
 #| output: false
@@ -232,7 +259,7 @@ print(f" Done with A) SET UP")
 #    and the historic snapshots
 # **********************************************************************
 # --- core, spatial and external downloads ---
-# this chunk downloads the files into the locally created folders (raw, clean, geo) set up in earlier chunk
+# this chunk downloads the files into the locally created folders (raw, clean, geo) set up in earlier chunk -- either dowloads or it reuses a cached copy 
 # this chunk only creates the paths--> does not actually read in any of the data yet
 
 #count how many files are already downloaded
@@ -253,9 +280,9 @@ print(cal_path)
 boros_path = cache_data(boros_url, gdir)
 
 # EXTERNAL DATA (see sources.md in ext/ folder for more info)
-dwell_path = cache_data(dwellings_src, rdir) #table 125
-rent_path = cache_data(rent_src, rdir) # ONS private rents by borough
-ashe_path = cache_data(ashe_src, rdir)   # ASHE 8.7a, median annual gross pay
+dwell_path = cache_data(dwellings_src, rdir) # table 125
+rent_path = cache_data(rent_src, rdir)       # ONS private rents by borough
+ashe_path = cache_data(ashe_src, rdir)       # ASHE 8.7a, median annual gross pay
 
 # to check/summarize: how many files were found locally vs downloaded
 all_paths = [listings_path, cal_path, boros_path, dwell_path, rent_path, ashe_path]
@@ -264,20 +291,20 @@ n_after = len(list(rdir.glob('*'))) + len(list(gdir.glob('*')))
 n_downloaded = n_after - n_before # looks at diff with what was already downloaded and then after
 n_local = len(all_paths) - n_downloaded #what was already there
 
+# just used to count files in the folder to make sure we have everything we needed
 print(f"out of {len(all_paths)} files, {n_local} were already downloaded/found locally and {n_downloaded} were downloaded.")
 
 # --- historic snapshots ---
-# loading snapshot data from https://orca.casa.ucl.ac.uk/~jreades/data/
-# FIX: skip the 9 large downloads if the snapshot summary (ae_hist) has already been built.
-#      Delete data/clean/ae_hist.parquet to force a full rebuild.
+# loading snapshot data from https://orca.casa.ucl.ac.uk/~jreades/data/ (see note above about sustainability since it's a mirror)
+
 ae_hist_pq = cdir / f'{pfx}ae_hist.parquet'
 
-snapshot_path = {} # creates empty dictionary so we can fill w snapshot data
+snapshot_path = {} # creates empty dictionary so we can fill w snapshot data-- stays empty if ae_hist.parquet exists 
 if not ae_hist_pq.exists():
-    for s in snapshot: # loops over each date to fill in dict
-        try: # set up try except in case it crashes
-            snapshot_path[s] = cache_data(f'{host}/~jreades/data/{s}-{city}-listings.csv.gz', rdir) # sets it up so the key value pair is snapshot date: local path of the file
-            # uses cache_data again so it pulls into rdir
+    for s in snapshot:     # loops over each date to fill in dict
+        try:               # set up try except in case it crashes
+            snapshot_path[s] = cache_data(f'{host}/~jreades/data/{s}-{city}-listings.csv.gz', rdir)    # sets it up so the key value pair is snapshot date: local path of the file
+                           # uses cache_data again so it pulls into rdir
         except Exception as e:
             print(f" x could not download {s}: {e}")
 
@@ -304,6 +331,7 @@ except NameError:
 dropped = {}
 
 # 3.select columns we want to keep
+## some are loaded only for us to explore w and are not uses in briefing/subsequent analysis
 cols = ['id', 'name', 'host_id', 'picture_url',
         'calculated_host_listings_count', 'calculated_host_listings_count_entire_homes',
         'host_listings_count',
@@ -335,7 +363,7 @@ print("id unique:", df.id.is_unique)
 
 # --- drop columns that are totally empty ---
 ## empty is missing cnt = # of rows
-## should be 0 bc totally empty rows werent included when defining col above
+## should be 0 bc totally empty columns werent included when defining col above 
 
 col_nas = df.isnull().sum(axis=0)
 empty = col_nas[col_nas == df.shape[0]].index
@@ -391,6 +419,7 @@ for m in money:
 print(df.sort_values(by='price', ascending=False).head(5)[['id','name','price','minimum_nights']], "\n")
 
 # integers
+## should be int64 to match the calendar
 print(df["id"].dtype, df["host_id"].dtype)
 
 ints = [
@@ -407,13 +436,14 @@ na_before = df[ints].isnull().sum()   # to check errors="coerce" didn't silently
 
 for i in ints:
     print(f"Converting {i}")
-    df[i] = pd.to_numeric(df[i], errors="coerce").astype("Int64")
+    df[i] = pd.to_numeric(df[i], errors="coerce").astype("Int64")  # keeps missing values as missing instead of turning col into float type
 
 print(df[ints].dtypes)
 print("New missing values created by conversion:", (df[ints].isnull().sum() - na_before).sum())  # should be 0
 
 # --- date sanity check ---
 # A sanity check for our dates: last_scraped should be the latest date, and first_review should be the earliest date. Also, there should be no reviews after the last_scraped date, and first_review should always be before last_review.
+
 print(df["last_scraped"].min(), df["last_scraped"].max())  # should be Sep 2026
 print(df["first_review"].min(), df["last_review"].max())   # nothing after the scrape date
 print((df["last_review"] > df["last_scraped"]).sum())      # should be 0
@@ -422,7 +452,7 @@ print((df["first_review"] > df["last_review"]).sum())      # should be 0
 # --- defining the population: active entire homes (ae_homes) ---
 window = pd.Timedelta(days=cfg['active_days'])
 df['is_entire'] = df['room_type'] == cfg['room_type']
-df['is_active'] = df['last_review'] >= (df['last_scraped'] - window)   # never reviewed (NaT) -> not active
+df['is_active'] = df['last_review'] >= (df['last_scraped'] - window)   # never reviewed (NaT) -> not active; having a review is what we are using to determine whether its still active bc listings can stay online after they stop being let on the site
 
 # cross-check against Inside Airbnb's own 12-month review count
 ltm_active = df['number_of_reviews_ltm'].fillna(0) >= cfg['min_reviews_ltm']
@@ -435,7 +465,7 @@ dropped['entire home but not active'] = (df['is_entire'] & ~df['is_active']).sum
 print(f"Active entire homes: {len(ae_homes):,}")
 
 before = len(ae_homes)
-ae_homes = ae_homes.dropna(subset=cfg['essential']).copy()
+ae_homes = ae_homes.dropna(subset=cfg['essential']).copy()  #using our essential filter to remove homes missing loc, host, est nights bc they cant be mapped or counted 
 dropped['missing an essential field'] = before - len(ae_homes)
 print(f"Dropped {dropped['missing an essential field']:,} rows missing an essential field")
 
@@ -444,15 +474,16 @@ ae_homes_na = (ae_homes.isnull().mean() * 100).round(1)
 print(ae_homes_na[ae_homes_na > 0].sort_values(ascending=False))
 
 # --- flags ---
-# the correct count with 0. One population (ae_homes) is used from here on.
+# data quality flags included below--but not used to remove homes. ae_homes is the op we use from here on.
 
 # flags but not drops price -- keep price for scale/concentration/compliance but need to think more about it when doing harm
+
 ae_homes['has_price']  = ~ae_homes.price.isna()
 ae_homes['price_flag'] = ae_homes.price > cfg['price_max']
-ae_homes['multi_host'] = ae_homes.calculated_host_listings_count_entire_homes >= cfg['multi_threshold']
+ae_homes['multi_host'] = ae_homes.calculated_host_listings_count_entire_homes >= cfg['multi_threshold'] # basically will always be true bc of multi_threshold 
 
 # possible duplicates: same host and same photo
-# using the same method as from the reading
+# using the same method as from the reading (@ whoever wrote this section -- can you link to the reading you used/cite it?)
 photo_n = ae_homes.groupby(by=['host_id', 'picture_url']).agg(photo_n=('id', 'count')).reset_index()
 ae_homes = ae_homes.merge(photo_n, on=['host_id', 'picture_url'], how='left')
 ae_homes['dup_flag'] = ae_homes.photo_n > 1
@@ -486,9 +517,6 @@ print(boros.columns.to_list()) # check what columns were printed
 ## keep only borough name, code, and geom
 boros = boros[['NAME', 'GSS_CODE', 'geometry']].rename(columns={'NAME': 'borough', 'GSS_CODE': 'boro_code'})
 
-## calc sq km-- espg 27700 is in meters, so boros.area is in in sq km
-boros['area_km2'] = boros.area / 1000000
-
 # --- active entire homes per borough in EVERY snapshot, using the same rule each time ---
 def snap_ref_date(s):                         # '20191100' has day 00, so using the 1st
     return pd.to_datetime(s[:6] + ('01' if s[6:] == '00' else s[6:]), format='%Y%m%d')
@@ -498,7 +526,7 @@ def ae_by_boro(s):
     d = pd.read_csv(snapshot_path[s], usecols=lambda c: c in want, low_memory=False)
     d['last_review'] = pd.to_datetime(d['last_review'], errors='coerce')
     asof = snap_ref_date(s)
-    ref = pd.to_datetime(d['last_scraped'], errors='coerce') if 'last_scraped' in d.columns else asof
+    ref = pd.to_datetime(d['last_scraped'], errors='coerce') if 'last_scraped' in d.columns else asof # use listings own scrape date if it exists, but if it doesnt (i think the old snapshots dont have this) use the snapshot date
     keep = (d['room_type'] == cfg['room_type']) & (d['last_review'] >= ref - pd.Timedelta(days=cfg['active_days']))
     d = d[keep].dropna(subset=['latitude', 'longitude'])
     pts = gpd.GeoDataFrame(d, geometry=gpd.points_from_xy(d['longitude'], d['latitude']),
@@ -515,7 +543,7 @@ if ae_hist_pq.exists():
 else:
     missing = [s for s in snapshot if s not in snapshot_path]
     if missing:
-        print("snapshots that did not download (check B.2):", missing)
+        print("snapshots that did not download (see get-data):", missing)
 
     ae_hist = pd.concat([ae_by_boro(s) for s in snapshot if s in snapshot_path], ignore_index=True)
     ae_hist.to_parquet(ae_hist_pq, index=False)    # slow step, so saving it
@@ -525,8 +553,10 @@ print(ae_hist.groupby('year')['n'].sum()) # Can see a sum of active entire homes
 # --- dwellings (Table 125) ---
 # Building the clean dwelling once before all analysis.
 dwell = pd.read_excel(dwell_path, sheet_name='LT_125_unrounded', header=5)
+# header 5 skips the title rows above table; the download had rounded and unrounded, so we wanted unrounded to avoid extra errors
 
 dwell_cols = ['New ONS code', 'Area', '2016', '2025 [p]']
+# [p] = provisional
 
 print(dwell[dwell_cols].isna().sum())    # number of NAs in each of these columns, it is 0
 
@@ -564,7 +594,7 @@ def tidy_rent(d):
         d[c] = pd.to_numeric(d[c], errors='coerce')
     return d
 
-rent     = tidy_rent(rent_raw[rent_raw['Region or country name'] == 'London'])   # boroughs
+rent     = tidy_rent(rent_raw[rent_raw['Region or country name'] == 'London'])   # boroughs-- check to make sure it gives 32 not 33
 ldn_rent = tidy_rent(rent_raw[rent_raw['Area code'] == cfg['london_code']])      # London-wide
 
 print(f"Boroughs: {rent.shape[0]:,} rows, {rent.boro_code.nunique()} boroughs (City of London not in ONS data)")
@@ -576,7 +606,7 @@ rent.to_parquet(cdir / 'rent_boro_tidy.parquet', index=False)
 ldn_rent.to_parquet(cdir / 'rent_london_tidy.parquet', index=False)
 
 ## City of London has no ONS rent data: it stays in all Airbnb counts and is
-## excluded only from rent comparisons (noted in the limitations table)
+## excluded only from rent comparisons
 
 # --- median pay (ASHE 8.7a) ---
 # new source - median annual gross pay by borough of residence (ASHE Table 8.7a, 2026 provisional)
@@ -636,28 +666,28 @@ ae_gdf = (gpd.GeoDataFrame(ae_homes,
                            geometry=gpd.points_from_xy(ae_homes['longitude'], ae_homes['latitude']),
                            crs='epsg:4326')
             .to_crs(boros.crs)
-            .sjoin(boros, predicate='within', how='inner')
+            .sjoin(boros, predicate='within', how='inner') # inner join: homes outside borough boundary are dropped -- print below counts how many got matched
             .drop(columns='index_right')
             .merge(dwell_b, on='boro_code', how='left', validate='m:1'))
-print(f"{len(ae_gdf):,} of {len(ae_homes):,} matched to a borough")
+print(f"{len(ae_gdf):,} of {len(ae_homes):,} matched to a borough") # check 
 
 ## 2. one borough table, built from the snapshots
 h = ae_hist.pivot_table(index='boro_code', columns='year', values='n', aggfunc='sum', fill_value=0)
 
-res = boros[['boro_code', 'borough', 'area_km2']].merge(dwell_b, on='boro_code', validate='1:1')
+res = boros[['boro_code', 'borough']].merge(dwell_b, on='boro_code', validate='1:1')
 res['active_entire'] = res['boro_code'].map(h[2026]).fillna(0).astype(int)   # Sept 2026 snapshot
 res['n_2016']        = res['boro_code'].map(h[2016]).fillna(0).astype(int)   # real Feb 2016 snapshot
 res['n_2025']        = res['boro_code'].map(h[2025]).fillna(0).astype(int)   # real June 2025 snapshot
-res['dwellings']     = res['dwell_2025']                                     # latest dwelling figure (provisional)
+res['dwellings']     = res['dwell_2025']                                     # latest dwelling figure (provisional), so it iused for 2026 listings
 
 ## 3. applying the formula
-res['per_1000']        = 1000 * res['active_entire'] / res['dwellings']      # 2026 listings / 2025[p] dwellings
+res['per_1000']        = 1000 * res['active_entire'] / res['dwellings']      # 2026 listings / 2025[p] dwellings; normalize them so we dont have raw counts -- can more accruately compare and not have large boroughs raning high just bc they have more homes 
 res['one_in_x']        = res['dwellings'] / res['active_entire']             # "1 in X homes"
 res['per_1000_2016']   = 1000 * res['n_2016'] / res['dwell_2016']
 res['per_1000_2025']   = 1000 * res['n_2025'] / res['dwell_2025']            # 2025 listings/2025 dwellings (year-matched)
 res['growth_abs']      = res['active_entire'] - res['n_2016']      # Feb 2016 -> Sept 2026
-res['growth_per_1000'] = res['per_1000'] - res['per_1000_2016']    # FIX: one definition only (Feb 2016 -> Sept 2026)
-res['rank'] = res['per_1000'].rank(ascending=False).astype(int)
+res['growth_per_1000'] = res['per_1000'] - res['per_1000_2016']    # change in density: feb 2016 to sep 2026 -- each yr dibided by own dwelling count
+res['rank'] = res['per_1000'].rank(ascending=False).astype(int) # we end up not using later bc conc recalcs rate
 
 ## 4. check: snapshot rule and cleaned population must agree (should print 0)
 if not testing:
@@ -674,9 +704,9 @@ print(f"2026: 1 in {london_one_in:.0f} London homes is an active Airbnb entire h
 
 # --- concentration: count, per 1,000 dwellings, and rank ---
 # AirBnB offerings per area: count by borough, normalised by dwellings [@quattrone2016, p. 1387]
-conc = res.sort_values('per_1000', ascending=False).reset_index(drop=True)
+conc = res[~res.borough.isin(cfg['exclude_boros'])].sort_values('per_1000', ascending=False).reset_index(drop=True)
 conc['rank'] = conc.index + 1
-conc['share_of_london'] = 100 * conc['active_entire'] / conc['active_entire'].sum()
+conc['share_of_london'] = 100 * conc['active_entire'] / conc['active_entire'].sum() # sum of all london homes so city still counts in total 
 conc['cum_share']       = conc['share_of_london'].cumsum()
 
 print(conc[['rank', 'borough', 'active_entire', 'dwellings', 'per_1000', 'one_in_x',
@@ -684,7 +714,7 @@ print(conc[['rank', 'borough', 'active_entire', 'dwellings', 'per_1000', 'one_in
 print(f"\nTop 10 boroughs by density hold {conc['cum_share'].iloc[9]:.1f}% of London's active entire homes")
 
 # --- growth by borough, 2016 to 2026 ---
-growth = res.sort_values('growth_abs', ascending=False)
+growth = res[~res.borough.isin(cfg['exclude_boros'])].sort_values('growth_abs', ascending=False)
 print(growth[['borough', 'n_2016', 'active_entire', 'growth_abs',
               'per_1000_2016', 'per_1000', 'growth_per_1000']].round(1).head(10).to_string(index=False))
 
@@ -692,13 +722,16 @@ top3_share = 100 * growth['growth_abs'].head(3).sum() / res['growth_abs'].sum()
 print(f"\nLondon: {res['n_2016'].sum():,} (Feb 2016) -> {res['active_entire'].sum():,} (Sept 2026)")
 print(f"Top 3 boroughs account for {top3_share:.1f}% of the net growth")
 
-# --- borough map function (used by fig-density) ---
-def boro_map(df, col, title, legend_title, fname, k=5, cmap='Blues'):
-    """Quantile choropleth by borough. df needs boro_code + col."""
-    m = boros[['boro_code', 'geometry']].merge(df[['boro_code', col]], on='boro_code')
+# --- borough map function ---
+def boro_map(df, col_name, title, legend_title, fname, k=5, cmap='Blues'):
+    """Borough choropleth with natural breaks (Fisher-Jenks). df needs boro_code + col_name.
+    boroughs with no value (city of london, which is excluded) are shown in grey"""
+    m = boros[['boro_code', 'geometry']].merge(df[['boro_code', col_name]], on='boro_code', how='left')   # left so the city stays as grey 
     fig, ax = plt.subplots(figsize=(10, 8))
-    m.plot(column=col, scheme='quantiles', k=k, cmap=cmap, edgecolor='white', linewidth=0.6,
-           legend=True, legend_kwds={'title': legend_title, 'loc': 'lower left'}, ax=ax)
+    m.plot(column=col_name, scheme='FisherJenks', k=k, cmap=cmap, edgecolor='white', linewidth=0.5,
+           legend=True, legend_kwds={'title': legend_title, 'loc': 'lower left', 'fmt': '{:.0f}'},
+           missing_kwds={'color': 'lightgrey', 'label': 'City of London (excluded)'}, ax=ax)
+    boros.dissolve().boundary.plot(ax=ax, color='grey', linewidth=0.8) # adding outline of london
     ax.set_axis_off()
     ax.set_title(title)
     plt.tight_layout()
@@ -821,6 +854,9 @@ boro_comp = boro_comp.sort_values(by='pct_over90', ascending=False)
 # check totals by boroughs
 print(f"all homes: {boro_comp.all_homes.sum():,} vs {comp.shape[0]:,}")
 print(f"over 90:   {boro_comp.over90_homes.sum():,.0f} vs {over90.shape[0]:,}")
+
+# remove excluded boroughs after the above check-- so check compaerrd against all homes
+boro_comp = boro_comp[~boro_comp.borough.isin(cfg['exclude_boros'])]
 ```
 
 ``` {python}
@@ -887,8 +923,8 @@ harm = (res[['boro_code', 'borough', 'n_2016', 'active_entire',
         .merge(rent_chg[['boro_code', 'rent_pct_chg']], on='boro_code', how='inner', validate='1:1'))
 print(f"{len(harm)} boroughs in the comparison (City of London drops out: no ONS rent data)")
 
-r_pearson = harm['ab_per1k_chg'].corr(harm['rent_pct_chg'])                      # pearson
-rho       = harm['ab_per1k_chg'].corr(harm['rent_pct_chg'], method='spearman')   # spearman
+r_pearson = harm['ab_per1k_chg'].corr(harm['rent_pct_chg'])   # pearson: straight line link
+rho       = harm['ab_per1k_chg'].corr(harm['rent_pct_chg'], method='spearman')   # spearman: rank based
 print(f"Pearson r = {r_pearson:.2f} | Spearman rho = {rho:.2f}")
 
 harm.to_parquet(cdir / 'harm_boro.parquet', index=False)
@@ -909,15 +945,6 @@ print(f"harm + dropped - ae_homes = {harm_total + dropped_n - ae_total}   (shoul
 
 assert harm_total + dropped_n == ae_total, "harm does not reconcile to ae_homes"
 
-## For additional charts: Can remove once we decide which ones to keep
-## 1. Airbnb density vs rent: level, then change
-# left: where Airbnb is dense, is rent high?  right: where Airbnb grew most, did rent rise most?
-h2 = (res[['boro_code', 'borough', 'per_1000']]
-        .merge(rent_chg[['boro_code', 'rent_end', 'rent_pct_chg']], on='boro_code', how='inner', validate='1:1')
-        .merge(harm[['boro_code', 'ab_per1k_chg']], on='boro_code', how='inner', validate='1:1'))
-top_b = set(res.nlargest(5, 'per_1000')['borough']) # 5 densest boroughs get their own colour + label
-h2['colour'] = np.where(h2.borough.isin(top_b), 'crimson', 'darkblue')
-
 # updated labels & titles to be in plain english / more friendly to mayor 
 panels = [('per_1000',     'rent_end',      'Airbnbs per 1,000 homes (2026)', 'Average monthly rent, 2026 (£)', 'Where Airbnb is densest, rents are highest'),
           ('ab_per1k_chg', 'rent_pct_chg',  'Increase in Airbnbs per 1,000 homes (2016 to 2026)', 'Rent rise, 2016 to 2026 (%)', "But rents didn't rise fastest where Airbnb grew most")]
@@ -936,7 +963,7 @@ print("\nTop 5 by active entire homes per 1,000 dwellings:")
 print(top5_dens.round(1).to_string(index=False))
 
 # --- homes let beyond 90 nights, per 1,000 dwellings (borough ranking for the briefing) ---
-## City of London stays in, as in the Airbnb counts; it ranks 2nd on a small base
+
 harm1 = (boro_comp.merge(res[['borough', 'dwellings']], on='borough', validate='1:1')
                   .assign(over90_per_1000=lambda d: 1000 * d.over90_homes / d.dwellings)
                   .sort_values('over90_per_1000', ascending=False)
@@ -999,7 +1026,7 @@ print(f"{len(ae_homes):,} active entire homes matched to a borough")
 col = dict(main='darkblue', accent='crimson', light='#6baed6', grey='lightgrey')
 
 # thresholds (named values, easy to change)
-prof_days  = 270             # calendar open at least this many days in the next 365
+prof_days  = 270             # calendar open at least this many days in the next 365: hosts may block days for cleaning, own use, booked nigths count as unavail --> above loops used to see how counts change w diff thresholds
 prof_limit = cfg['limit']    # 90 nights, london's policy limit without planning permission
 
 def flag(s):
@@ -1049,6 +1076,7 @@ occ_tab = pd.DataFrame(rows).set_index('Group').round(1)
 #| output: false
 # *********************************************************************
 # E2) Q2: business rates or council tax? (140 nights available, 70 nights let)
+## source: GOV.UK -- Business rates: 140 nights available, 70 le
 # *********************************************************************
 # June 2025 snapshot: found through cache_data because snapshot_path is only filled when ae_hist.parquet is rebuilt
 prev_path = cache_data(f'{host}/~jreades/data/20250615-{city}-listings.csv.gz', rdir)
@@ -1110,7 +1138,7 @@ proxy_tab = pd.DataFrame(rows).set_index('Group').round(1)
 ## a let of 28 days or less, to different people each time, and a property can still be rated if lets are of a month or less and tenants change often.
 ## The data has no length-of-stay or guest information, only the minimum stay a host advertises (minimum_nights), which isn't what guests actually book,
 ## so we can't tell a short let from a mid-term let. Mid-term lets look the same as short lets here (open most of the year, high estimated occupancy),
-## so the business rates figures are an UPPER BOUND, and some of those homes may in fact be on council tax.
+## so the business rates figures are an UPPER BOUND, and some of those homes may in fact be on council tax. --> results are rough estimate w errors in both directions
 ##
 ## availability_365 looks FORWARD from the scrape date: it counts nights that are open and unbooked, and a night booked by a guest or blocked by the host both show as unavailable.
 ## So availability_365 (Sept 2026) is used for (4), the next 12 months, and not for the last 12 months. It also can't separate booked nights from blocked ones.
@@ -1224,7 +1252,7 @@ groups = {'all active entire homes': ae_homes,
           'other (not Broad)':       ae_homes[~ae_homes.prof_broad]}
 
 # rent: London-wide monthly average at the same month as the listings, annualised
-ldn_rent_annual = ldn_rent.loc[ldn_rent['date'] == end, 'rent'].iloc[0] * 12
+ldn_rent_annual = ldn_rent.loc[ldn_rent['date'] == end, 'rent'].iloc[0] * 12 # gross reveneu comapred w gross rent -- we can't see the costs in this so looking more for *incentive* rather than profit 
 
 # mean/median over homes that have a price (revenue is missing where price is missing)
 rows = []
@@ -1275,7 +1303,7 @@ cmp = pd.DataFrame({k: med_month(v) for k, v in dot_groups.items()}).reindex(top
 cmp['avg private rent'] = rent_end.set_index('borough').rent.reindex(top5)
 ```
 ```{python}
-#| label: q2- Whoisleftout
+#| label: q2-who-is-left-out
 #| output: false
 # *********************************************************************
 # E5) Q2: What are we leaving out? (not entire homes, inactive homes, wider multi-listing)
@@ -1330,6 +1358,14 @@ t_top_boro_1in    = f"{conc.one_in_x.iloc[0]:.0f}" # in that bor, 1 in x homes i
 t_top10_share     = f"{conc.cum_share.iloc[9]:.0f}%" # share of longon's active entire homes founds in 10 densest bor
 t_top3_growth     = f"{top3_share:.0f}%" # share of london's net growth since 2016 that came from just the 3 boroughs
 t_wm_1in = f"{conc.loc[conc.borough == 'Westminster', 'one_in_x'].iloc[0]:.0f}"   # in Westminster, 1 in x homes is an active Airbnb 
+t_dens_1, t_dens_2, t_dens_3 = conc.borough.iloc[:3] # 3 densest boroughs normalized per 1,000 
+t_dens_top3_lo  = f"{conc.per_1000.iloc[:3].min():.0f}" # lowest density of the top 3
+t_dens_top3_hi  = f"{conc.per_1000.iloc[:3].max():.0f}" # highest density of the top 3
+t_dens_x_lo     = f"{conc.per_1000.iloc[:3].min() / london_per_1000:.0f}" # top 3 as a multiple of avg
+t_dens_x_hi     = f"{conc.per_1000.iloc[:3].max() / london_per_1000:.0f}"
+t_low_boro      = conc.borough.iloc[-1] # least dense 
+t_low_boro_1in  = f"{conc.one_in_x.iloc[-1]:.0f}" # in that borough, 1 in x homes is an active Airbnb
+t_growth_top3   = f"{growth.borough.iloc[0]}, {growth.borough.iloc[1]} and {growth.borough.iloc[2]}" # 3 boroughs with the most growth since 2016 base yr
 
 # --- compliance -----
 t_pct_over90      = f"{pct_over90:.0f}%" # estimated let 90+ nights in last 12 months
@@ -1416,78 +1452,43 @@ t_extra_any        = f"{len(extra):,}"                                    # extr
 t_extra_pct        = f"{len(extra) / len(broad_ids):.0%}"                 # as % of Broad homes
 t_inactive_broad   = f"{int((df.is_entire & ~df.is_active & df.host_id.isin(broad_hosts)).sum()):,}"   # inactive entire homes of Broad hosts
 
+
+city = res[res.borough.isin(cfg['exclude_boros'])]
+t_city_homes = f"{city.active_entire.sum():,}"     # active entire homes in the City of London
+t_city_dwell = f"{city.dwellings.sum():,.0f}"      # dwellings in the City of London
+
+
+
 # check 
 print(t_prof_strict)
 ```
 
 <!--  BRIEFING: EVERYTHING BELOW WILL ACTUALLY RENDER!  -->
 
-# At a Glance: AirBnB in London
-
-### Key Numbers
-**Scale**
-
-- **Active entire-home Airbnbs:** `{python} t_ae_homes`, about 1 in `{python} t_one_in_x` London homes
-- **Growth since February 2016:** `{python} t_growth_x`×, now levelling off
-
-**Concentration**
-
-- **Most affected borough:** Westminster, where 1 in `{python} t_wm_1in` homes is an active Airbnb
-
-**Compliance**
-
-- **Estimated over the 90-night limit:** `{python} t_n_over90` homes (`{python} t_pct_over90`)
-
-**Harm**
-
-- **Rent rise across London since 2016:** `{python} t_ldn_rent_pct`
-- **Most homes let beyond 90 nights per 1,000 homes:** `{python} t_harm1_1` (`{python} t_harm1_1_n`)
-
-**Professional landlords**
-
-- **Professional hosts (strict–broad):** `{python} t_prof_strict`–`{python} t_prof_broad`
-- **Their share of nights booked:** `{python} t_prof_nights`
-
 # Executive Summary
 
-**Airbnb is not out of control across London, but it is in central boroughs, and the rules meant to control it are not working.** Active entire-home Airbnbs are under 1% of London's homes, but in Westminster 1 in `{python} t_wm_1in` homes is one. An estimated `{python} t_pct_over90` are booked beyond the 90-night limit.
+**Airbnb is not out of control across London, but it is in central boroughs, and the rules meant to control it are not working.** Active entire-home Airbnbs make up `{python} t_ldn_pct_stock` of London's homes, but in Westminster 1 in `{python} t_wm_1in` is one, and an estimated `{python} t_pct_over90` are booked beyond the 90-night limit.
 
-We define professional landlords as hosts with more than one entire home, open for short-term letting most of the year: `{python} t_prof_strict`–`{python} t_prof_broad` hosts, running `{python} t_prof_homes`–`{python} t_prof_broad_homes` homes. The opposition's register would cover about `{python} t_prof_broad_homes` homes, but higher Council Tax would miss many of the busiest: an estimated `{python} t_br_strict_pct` of target homes pay business rates instead.
+`{python} t_prof_strict`–`{python} t_prof_broad` hosts, running `{python} t_prof_homes`–`{python} t_prof_broad_homes` homes, meet our definition of professional landlords (hosts with more than one entire home let most of the year). A register would reach these homes, but higher Council Tax would miss many of the busiest: an estimated `{python} t_br_strict_pct` of target homes pay business rates instead. Its main benefit is better data for councils; its main risk is duplicating the national register due in 2027.
 
-The proposal's main benefit is better data for councils. Its main risk is duplicating the national register due in 2027 while missing the operators it targets. Framed well, it protects homes for Londoners and the ordinary hosts who use Airbnb to afford living here. **We recommend registering all hosts, targeting enforcement in central boroughs, and making professional lets pay more under whichever tax they fall.**
+**We recommend registering all hosts, targeting enforcement in central boroughs, and making professional lets pay more under whichever tax they fall.**
+
+{{< pagebreak >}}
   
 # The Issue and Context
 
-## Briefing Context
-The opposition claims Airbnb is "out of control" in London and proposes that all professional landlords register their properties and pay higher council tax. This briefing tests that claim and what the proposal would mean.
+A newspaper has reported that the Mayor's adviser on social mobility lets two homes on Airbnb, one of them council-owned. The opposition now claims Airbnb is "out of control" in London and proposes that all professional landlords register their properties and pay higher council tax. 
 
-### What is AirBnB?
-Airbnb is an online platform for short-term lets. It began as a way for residents to earn extra income from a spare room, or from their home while away, but has since expanded rapidly, raising concerns about its effect on housing. 
-
-### State of Housing in London
-
-
-## Working Definitions
-
-### Defining "Out of Control"  
-"Out of control" is a political phrase, not a measure, so we use this working definition:
+Because "out of control" is a political phrase, not a measure, we use this working definition:
 
 **Airbnb is out of control where entire homes are let beyond London’s 90-night limit on a scale that takes housing off the long-term rental market and harms local residents.** 
 
-We therefore count only active entire-home listings: whole properties reviewed at least once in the past year. This  likely understates the problem, because some hosts let a whole flat room by room
+We count only active entire-home s (whole properties reviewed in the past year), which likely understates the problem, and test four conditions across London and by borough: scale, concentration, compliance with the 90-night limit, and harm.
 
-We test four conditions, asking whether each holds across London, only in some areas, or not at all:
+{{< pagebreak >}}
 
-We test the definition against four conditions: 
-1) Scale: Are AirBnB a meaningful share of London’s homes? 
-2) Concentration: Are they clustered in particular areas? 
-3) Compliance: Are homes let beyond the 90-night limit?[^1]
-4) Harm: Are homes lost to long-term renting, and are residents harmed? 
-
-[^1]: In London, an entire home can be let short-term for up to 90 nights a calendar year without planning permission [@gla_stl]. We cannot see which hosts have permission, so we report homes let beyond 90 nights, not confirmed breaches.
-
-## Scale 
-London has `{python} t_ae_homes` active entire-home Airbnbs: `{python} t_ldn_pct_stock` of its homes, or about 1 in `{python} t_one_in_x`. That is `{python} t_growth_x` times the February 2016 figure, but growth has been uneven (@fig-scale-trend). Numbers more than doubled by 2019, fell sharply during Covid as travel stopped, passed pre-pandemic levels by 2023, and have been roughly flat since 2024.
+## Airbnb is small across London
+London has `{python} t_ae_homes` active entire-home Airbnbs: `{python} t_ldn_pct_stock` of its homes, or about 1 in `{python} t_one_in_x`. This counts active entire homes only, not all `{python} t_total_listings` listings, because these are the most liekly to be lost homes. Numbers are `{python} t_growth_x` times their February 2016 figure, but have been roughly flat since 2024 (@fig-scale-trend).
 
 ``` {python}
 #| label: fig-scale-trend
@@ -1509,40 +1510,31 @@ plt.tight_layout(rect=[0, 0.04, 1, 1])
 plt.savefig(idir / 'scale_active_entire_trend.png', dpi=150)
 plt.show()
 ```
-The Covid dip shows how quickly homes can move in and out of short-term letting, though part of it reflects our method: fewer stays meant fewer reviews, so some listed homes dropped out of our count. In Sydney, rents in the busiest Airbnb areas fell by up to 7.1% as hosts switched to long-term letting during the pandemic [@knight2021]. Our count is conservative: it misses homes without a recent review and other platforms such as Booking.com. 
 
-**Verdict: not met across London.** Airbnb is under 1% of London's homes, and numbers have levelled off.
+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+{{{{ The Covid dip shows how quickly homes can move in and out of short-term letting, though part of it reflects our method: fewer stays meant fewer reviews, so some listed homes dropped out of our count. In Sydney, rents in the busiest Airbnb areas fell by up to 7.1% as hosts switched to long-term letting during the pandemic [@knight2021]. Our count is conservative: it misses homes without a recent review and other platforms such as Booking.com. }}}}} @ all -- CUT???? --- for word count purposes we could cut this entire thing
+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 
+Across London, then, Airbnb is a small part of the housing stock. But a London-wide average hides where these homes actually are.
 
-## Concentration
-Airbnb is concentrated in central London (@fig-conc-map). London averages `{python} t_ldn_per1000` active entire homes per 1,000 homes, but the City of London, Westminster, and Kensington and Chelsea have 35–41, four to five times that (@fig-conc-top10). In Westminster, 1 in `{python} t_wm_1in` homes is an active Airbnb; in Havering, 1 in 835. The ten densest boroughs, all in inner London, hold `{python} t_top10_share` of London's active entire homes, and the gap is widening: Westminster, Kensington and Chelsea, and Camden account for `{python} t_top3_growth` of London's growth since 2016.
+## Airbnb concentration is packed into the center
+London averages `{python} t_ldn_per1000` active entire homes per 1,000 homes, but `{python} t_dens_1`, `{python} t_dens_2` and `{python} t_dens_3` have `{python} t_dens_top3_lo`–`{python} t_dens_top3_hi`, `{python} t_dens_x_lo`–`{python} t_dens_x_hi` times that (@fig-conc-map; @fig-conc-top10)[^city].
+
+[^city]: We leave the City of London out of borough comparisons and maps. It has only `{python} t_city_homes` active entire homes and `{python} t_city_dwell` dwellings, so a handful of listings can swing its rates. Its homes are still counted in London-wide totals.
+
+In Westminster, 1 in `{python} t_wm_1in` homes is an active Airbnb; in `{python} t_low_boro`, 1 in `{python} t_low_boro_1in`. The ten densest boroughs, all in inner London, hold `{python} t_top10_share` of London's active entire homes, and the gap is widening: `{python} t_growth_top3` account for `{python} t_top3_growth` of London's growth since 2016.
+
+Borough averages hide local hotspots: in 2023, one Westminster block had more than 90% of its 118 flats listed on short-term letting platforms [@gla2023stl].
 
 ```{python}
 #| label: fig-conc-map
-#| fig-cap: "Active entire-home Airbnb listings per 1,000 dwellings by London borough, September 2026. Classes use natural breaks (Fisher-Jenks), which group boroughs with similar values. Sources: Inside Airbnb; MHCLG Live Table 125 (2025, provisional)."
+#| fig-cap: "Active entire-home Airbnb listings per 1,000 dwellings by London borough, September 2026. Classes use natural breaks (Fisher-Jenks), which group boroughs with similar values. City of London (grey) excluded: too few homes for a reliable rate. Sources: Inside Airbnb; MHCLG Live Table 125 (2025, provisional)."
 #| fig-pos: "H"
 
 ### Borough concentration map (standardised by dwellings)
-def boro_map(df, col, title, legend_title, fname, k=5, cmap='Blues'):
-    """Quantile choropleth by borough. df needs boro_code + col."""
-    m = boros[['boro_code', 'geometry']].merge(df[['boro_code', col]], on='boro_code')
-    fig, ax = plt.subplots(figsize=(10, 8))
-    
-    # using natural breaks instead of quantiles to better show gap ebtween top 3 and every other borough
-    m.plot(column=col, scheme='FisherJenks', k=k, cmap=cmap, edgecolor='white', linewidth=0.5,
-           legend=True, legend_kwds={'title': legend_title, 'loc': 'lower left'}, ax=ax)
-
-    # dissolve boro to create outline of london
-    boros.dissolve().boundary.plot(ax=ax, color='grey', linewidth=0.8)
-    
-    ax.set_axis_off()
-    ax.set_title(title)
-    plt.tight_layout()
-    plt.savefig(idir / fname, dpi=150)
-    plt.show()
-
-boro_map(res, 'per_1000', "Concentration of active entire Airbnb homes by London borough",
+boro_map(conc, 'per_1000', "Concentration of active entire Airbnb homes by London borough",
          "Active entire homes per 1,000 dwellings", 'concentration_map_per1000.png')
+
 
 ```
 
@@ -1552,10 +1544,7 @@ boro_map(res, 'per_1000', "Concentration of active entire Airbnb homes by London
 #| fig-pos: "H"
 ###i. Active entire homes: count, per 1,000 dwellings, and rank
 # AirBnB offerings per area: count by borough, normalised by dwellings [@quattrone2016, p. 1387]
-conc = res.sort_values('per_1000', ascending=False).reset_index(drop=True)
-conc['rank'] = conc.index + 1
-conc['share_of_london'] = 100 * conc['active_entire'] / conc['active_entire'].sum() # This is still using 2026 data, do we do this using 2025? 
-conc['cum_share']       = conc['share_of_london'].cumsum()
+conc['share_of_london'] = 100 * conc['active_entire'] / res['active_entire'].sum() # divide by res (all london homes) --> cit of london still counts in the total
 
 top10 = conc.head(10)
 fig, ax = plt.subplots(figsize=(8, 5))
@@ -1569,49 +1558,38 @@ plt.savefig(idir / 'concentration_top10.png', dpi=150)
 plt.show()
 ```
 
-Borough averages hide local hotspots: in 2023, one Westminster block had more than 90% of its 118 flats listed on short-term letting platforms [@gla2023stl]. Our figures also include social housing, which tenants cannot legally sublet, so Airbnb's share of private homes in inner boroughs is likely higher still.
+Where these listings are located matter less than whether they follow the rules. 
 
-**Verdict: met in central boroughs**, above all Westminster, Kensington and Chelsea, and the City of London (though its figure rests on few homes), and to a lesser extent Camden.
-
-## Compliance 
-Londoners can let an entire home for up to 90 nights a calendar year, across all platforms, without planning permission [@gla_stl]. Since 2017, Airbnb has blocked further bookings once a London home reaches 90 nights, unless the host reports having permission [@airbnb2017cap]. If both worked, few Airbnb homes would pass 90 nights.
-
-Yet an estimated `{python} t_n_over90` active entire homes (`{python} t_pct_over90`) were booked for more than 90 nights in the year to September 2026. This is not only a central problem: the share ranges from `{python} t_comp_lo_pct` in `{python} t_comp_lo_boro` to `{python} t_comp_hi_pct` in `{python} t_comp_hi_boro` (@fig-comp-map).
+## The 90-night rule is widely broken and can't be enforced
+Londoners can let an entire home for up to 90 nights a calendar year, across all platforms, without planning permission [@gla_stl], and since 2017, Airbnb has blocked bookings beyon that unless the host reports having permission [@airbnb2017cap]. Yet an estimated `{python} t_n_over90` active entire homes (`{python} t_pct_over90`) were booked for more than 90 nights in the year to September 2026. Unlike concentration, this happens in every boroguh, from `{python} t_comp_lo_pct` in `{python} t_comp_lo_boro` to `{python} t_comp_hi_pct` in `{python} t_comp_hi_boro` (@fig-comp-map).
 
 ```{python}
 #| label: fig-comp-map
-#| fig-cap: "Share of active entire-home Airbnb listings estimated to be booked for more than 90 nights in the 12 months to September 2026, by London borough. Source: Inside Airbnb (estimated occupancy)."
+#| fig-cap: "Share of active entire-home Airbnb listings estimated to be booked for more than 90 nights in the 12 months to September 2026, by London borough. City of London (grey) excluded: too few homes for a reliable rate. Source: Inside Airbnb (estimated occupancy)."
 #| fig-pos: "H"
 
 boro_comp_map = boros.merge(boro_comp, on='borough', how='left')
 
 f, ax = plt.subplots(1, 1, figsize=(8, 6))
-boro_comp_map.plot(column='pct_over90', ax=ax, legend=True, cmap='Reds')
+boro_comp_map.plot(column='pct_over90', ax=ax, legend=True, cmap='Reds', 
+missing_kwds={'color': 'lightgrey','label': 'City of London (excluded)'})
 ax.set_title('% of active entire homes estimated over 90 nights')
 ax.axis('off')
 f.savefig(idir / 'compliance_pct_over90_map.png', dpi=150, bbox_inches='tight')
 plt.show()
 ```
-Unlike concentration, this is not only a central London issue (@fig-comp-map). The share over 90 nights ranges from `{python} t_comp_lo_pct` in `{python} t_comp_lo_boro` to `{python} t_comp_hi_pct` in `{python} t_comp_hi_boro`, and outer boroughs such as Brent and Harrow rank close to center London. 
+
+These are likely, not confirmed breaches: nights are estimated from reviews [@insideairbnb], and some hosts have permission that no public record shows. Because our 12-month window spans two calendar years, a compliant host could reach 180 nights; even so, `{python} t_pct_over180` exceeds 180.
+
+The rule cannot be enforced, a case of "regulated deregulation" [@ferreri2018]. Councils are not told who is letting, and platofmrs only show rough locations[@gla2020stl], yet councils must prove that a specific address passed 90 nights in a calendar year [@hoc_cbp8395]. Hosts can relist homes or switch platforms [@airbnb2023consult]. Councils also lack staff: Westminster has five officers for more than 2,600 properties under investigation [@westminster2026].
+
+If thousands of homes are let beyond the limit, what does this cost Londonders? 
 
 
-These are homes *likely* to be over the limit, not confirmed breaches. Nights are estimated from reviews, assuming half of guests leave one [@insideairbnb], so the true figure could be higher or lower. Some hosts have permission, but no public record shows who. Our 12-month window also spans two calendar years, so a compliant host could reach 180 nights; even so, `{python} t_pct_over180` exceeds 180.
+## The clearest harm is lost homes 
+The `{python} t_n_over90` homes let beyond 90 nights are unlikely to be anyone's long-term home, though some would otherwise be second homes or empty. Per 1,000 homes, the loss is highest in `{python} t_harm1_1` (`{python} t_harm1_1_n`), followed by `{python} t_harm1_2`, `{python} t_harm1_3` and `{python} t_harm1_4`, all in central London.
 
-  
-### Why enforcement fails
-The 90-night rule is a case of "regulated deregulation" [@ferreri2018]: it sets a limit but gives councils no practical way to enforce it.
-
-- **Councils are not told who is letting**, so they piece together evidence from web scraping and official records.
-- **Listings are hard to link to homes.** Platforms show only rough locations [@gla2020stl], yet councils must prove that a specific address passed 90 nights in a calendar year [@hoc_cbp8395].
-- **The cap is easy to get around.** Hosts can relist homes with new photos or addresses, platforms do not have to report breaches [@gla2020stl], and hosts can switch platforms [@airbnb2023consult].
-- **Councils lack staff.** Westminster has five officers for more than 2,600 properties under investigation [@westminster2026].
-- **Breaking the rule pays.** Short-term letting only earns more than a long-term tenancy above about 190 nights a year [@gla2020stl].
-
-**Verdict: likely met across London, but unprovable.** Breaches appear common in every borough, but neither our data nor councils can prove them.
-
-
-## Harm 
-London's average rent rose `{python} t_ldn_rent_pct` between February 2016 and September 2026, to `{python} t_ldn_rent_end` a month. A year's rent now equals `{python} t_rent_pay` of the median Londoner's gross pay.
+The effect on rents is less clear. Airbnb is densent where rents are highest, but rents did not rise fastest where Airbnb grew most (@fig-harm; Spearman ρ = `{python} t_rho`):central boroughs started from the highest rents, while outer boroughs such as `{python} t_rent_top_boro` rose `{python} t_rent_top_pct`. Borough averages are too coarse to isolate Airbnb's effect, and rents were also driven by interest rates, wages and Covid.
 
 ```{python}
 #| label: fig-harm
@@ -1623,7 +1601,7 @@ London's average rent rose `{python} t_ldn_rent_pct` between February 2016 and S
 h2 = (res[['boro_code', 'borough', 'per_1000']]
         .merge(rent_chg[['boro_code', 'rent_end', 'rent_pct_chg']], on='boro_code', how='inner', validate='1:1')
         .merge(harm[['boro_code', 'ab_per1k_chg']], on='boro_code', how='inner', validate='1:1'))
-top_b = set(res.nlargest(5, 'per_1000')['borough']) # 5 densest boroughs get their own colour + label
+top_b = set(conc.head(5)['borough']) # 5 densest boroughs get their own colour + label
 h2['colour'] = np.where(h2.borough.isin(top_b), 'crimson', 'darkblue')
 
 # updated labels & titles to be in plain english / more friendly to mayor 
@@ -1654,27 +1632,20 @@ plt.savefig(idir / 'harm_density_vs_rent_two_panel.png', dpi=150)
 plt.show()
 ```
 
-Airbnb is densest where rents are highest (@fig-harm, left), but rents did not rise fastest where Airbnb grew most (@fig-harm, right; Spearman ρ = `{python} t_rho`). This does not mean Airbnb lowers rents: central boroughs started from the highest rents, so their percentage rises look smaller, while outer boroughs such as Barking and Dagenham rose about 60%. Borough averages are too coarse to isolate Airbnb's effect, which is likely to be local, and rents were also driven by interest rates, wages and Covid.
-
-The clearer harm is lost homes. The `{python} t_n_over90` homes let beyond 90 nights are unlikely to be anyone's long-term home, though some would otherwise be second homes or empty. Per 1,000 homes, the loss is highest in `{python} t_harm1_1` (`{python} t_harm1_1_n`), followed by `{python} t_harm1_2`, `{python} t_harm1_3` and `{python} t_harm1_4`, all in central London.
-
 Councils also report more noise, anti-social behaviour and crime, including party houses [@booth2020], and visitors add pressure on services such as rubbish collection [@gla2020stl]. In New Orleans, residents held a mock funeral for neighbourhoods they felt had been lost to Airbnb tourism [@wachsmuth2018, p. 1151]. We could not measure these harms ourselves.
 
-**Verdict: not shown in borough-wide rents, but homes are being lost, mostly in the center.**
-
-# Is Airbnb "Out of Control"? Our Answer
+# Is Airbnb "Out of Control"? 
 
 | Test | Question | Answer |
 |---|---|---|
-| **Scale** | Are Airbnbs a large share of London's homes? | No. Under 1%, and numbers have levelled off |
+| **Scale** | Are Airbnbs a large share of London's homes? | No. Active entire homes are `{python} t_ldn_pct_stock` of homes, and numbers have levelled off|
 | **Concentration** | Are they packed into particular areas? | Yes, in central boroughs |
 | **Compliance** | Are homes let beyond the 90-night limit? | Probably, across London, but this cannot be proven |
-| **Harm** | Is Airbnb hurting residents? | Not shown in borough-wide rents, but homes are being lost, mostly in the centre |
-
+| **Harm** | Is Airbnb hurting residents? | Homes are being lost, mostly in the center, but an effect on bororugh-wide rents is not shown.| 
 
 **Not across London as a whole, but yes in central London, and the rules meant to control it are not working.**
 
-Central boroughs have a meaningful share of homes on Airbnb and lose the most to letting beyond 90 nights. The bigger problem is control: an estimated `{python} t_pct_over90` of active entire homes appears to exceed the limit, in every borough, yet councils cannot see who is letting or prove a breach. Any response should target central boroughs and fix enforcement and data, rather than treat all of London the same.
+The bigger problem is control, so any response should target central boroughs and fix enforcement and data.
 
 # Enforcing Regulation 
 
@@ -1687,19 +1658,42 @@ For our analysis, **a professional landlord is a host with more than one entire 
 
 <!-- TODO: flow chart here? -->
 
-Each step rules out a different kind of host:
-- **Entire homes.** Someone letting a room usually still lives there, so no home is lost. 
-- **More than one home.** Letting several homes is what makes someone a landlord rather than a resident.
-- **Open 270+ days.** Residents block out most of their calendar, so a home open nine months a year is unlikely to be anyone's main home. This shows what the host intends. 
-- **Booked beyond 90 nights.** London's legal limit without planning permission since 2015 [@gla_stl; @londoncouncils2020]. This shows how the home is actually used.
 
+::: {.callout-note title="How we identify professional landlords"}
+Each step rules out a different kind of host:
+
+1. **Entire homes.** Someone letting a room usually still lives there, so no home is lost.
+2. **More than one home.** Letting several homes is what makes someone a landlord rather than a resident.
+3. **Open 270+ days.** Residents block out most of their calendar, so a home open nine months a year is unlikely to be anyone's main home. This shows what the host intends.
+4. **Booked beyond 90 nights** *(target group)*. London's legal limit without planning permission since 2015 [@gla_stl; @londoncouncils2020]. This shows how the home is actually used.
+:::
 
 @tbl-prof-steps shows how many hosts and homes remain at each step.
 
 ```{python}
 #| label: tbl-prof-steps
-#| tbl-cap: "Hosts and homes at each step of the definition, September 2026. A host counts if at least one home passes the step. Source: Inside Airbnb."
-md_table(step_tab)
+#| tbl-cap: "How many hosts and homes remain after each step of our definition, September 2026. Hosts are counted if at least one of their homes passes the step. Source: Inside Airbnb."
+
+## only keep the main path (1 to 4) so it reads like a funnel-- more reader friendlt; the single-home hosts rows are already covered in 'data and assumptions' so dont need them here
+steps_show = step_tab.loc[['All hosts',
+                           'Hosts with more than 1 ae_home',
+                           'More than 1 ae_home + open 270+ days (Broad)',
+                           'Broad + booked more than 90 nights (Strict)'],
+                          ['Hosts', 'Homes', '% of homes']].copy()   # .loc picks the rows + cols we want; .copy so we dont change step_tab itself
+
+# swap labels for plain englihs & numebr it to match steps above in call out box
+steps_show.index = ['1. All active entire homes',
+                    '2. Host has more than one home',
+                    '3. ...and open 270+ days (professional landlords)',
+                    '4. ...and booked beyond 90 nights (target group)']
+steps_show.index.name = 'Step' # header column
+
+#round to whole numebrs and add % sign
+steps_show['% of homes'] = steps_show['% of homes'].map(lambda v: f"{v:.0f}%")
+steps_show = steps_show.rename(columns={'% of homes': 'Share of all homes'})   # plain english column name
+
+# turns table into markdown for pdf
+md_table(steps_show)
 ```
 
 ## Why professional landlords matter
@@ -1874,11 +1868,48 @@ plt.show()
 So while a register would reach around `{python} t_prof_broad_homes` homes, higher Council Tax would reach only `{python} t_ct_broad_pct` of them, and fewer of the busiest. This is why we recommend making professional lets pay more under whichever tax they fall.
 
 ## Pros and cons of the proposal
-||Pros|Cons|
-|---|---|---|
-|**Mayor**| Closes the data gap that stops councils enforcing the 90-night rule [@ferreri2018]. A phased start, aimed at professional landlords only, is easy to defend. Builds an evidence base for future policy, and lets London act before the national register in March 2027.|Duplicates powers that already exist: the national register [@gov_letting] and the second homes Council Tax premium [@dluhc2024premium; @lambeth2025]. Councils lack the staff to enforce it [@londoncouncils2020]. No legal definition of "professional landlord", so any threshold can be challenged.|
-|**City**| Better data and enforcement across boroughs. More accountability from platforms. Fees and taxes can fund enforcement. Lets boroughs check whether commercial lets pay the right tax.| The most commercial homes pay business rates, often with full relief [@gov_selfcatering; @gov_sbrr], so higher Council Tax misses them. More than a third of hosts ignored similar rules in Germany [@gauss2024]. Visitors could be pushed back into central hotels, with less spending in outer boroughs [@quattrone2016].|
-|**Residents**|Fewer nuisance and safety problems. Some homes could return to long-term renting. Occasional hosts can be protected with a light-touch, exempt category.| Ordinary hosts could be caught: `{python} t_single_host_pct` of hosts with an active entire home have only one. Little evidence that rents would fall (ρ = `{python} t_rho` across boroughs; @gauss2024). A register raises privacy concerns [@taylor2017].|
+
+::: {.callout-note title="For the Mayor"}
+**Pros**
+
+- Closes the data gap that stops councils enforcing the 90-night rule [@ferreri2018].
+- A phased start, aimed at professional landlords only, is easy to defend.
+- Builds an evidence base for future policy, and lets London act before the national register in March 2027.
+
+**Cons**
+
+- Duplicates powers that already exist: the national register [@gov_letting] and the second homes Council Tax premium [@dluhc2024premium; @lambeth2025].
+- Councils lack the staff to enforce it [@londoncouncils2020].
+- No legal definition of "professional landlord", so any threshold can be challenged.
+:::
+
+::: {.callout-note title="For the city"}
+**Pros**
+
+- Better data and enforcement across boroughs, and more accountability from platforms.
+- Fees and taxes can fund enforcement.
+- Lets boroughs check whether commercial lets pay the right tax.
+
+**Cons**
+
+- The most commercial homes pay business rates, often with full relief [@gov_selfcatering; @gov_sbrr], so higher Council Tax misses them.
+- More than a third of hosts ignored similar rules in Germany [@gauss2024].
+- Visitors could be pushed back into central hotels, with less spending in outer boroughs [@quattrone2016].
+:::
+
+::: {.callout-note title="For residents"}
+**Pros**
+
+- Fewer nuisance and safety problems.
+- Some homes could return to long-term renting.
+- Occasional hosts can be protected with a light-touch, exempt category.
+
+**Cons**
+
+- Ordinary hosts could be caught: `{python} t_single_host_pct` of hosts with an active entire home have only one.
+- Little evidence that rents would fall (ρ = `{python} t_rho` across boroughs; @gauss2024).
+- A register raises privacy concerns [@taylor2017].
+:::
 
 ## Who gains and who pays
 - **Who gains:** renters and neighbours in central boroughs, if homes return to long-term letting. Councils, which gain data and fee income. Occasional hosts, if they are clearly exempt. Hotels, which face less competition.
