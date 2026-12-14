@@ -1355,35 +1355,40 @@ Central boroughs have a meaningful share of homes on Airbnb and lose the most to
 
 # Enforcing Regulation 
 
-## What is a professional landlord? 
+## Defining professional landlords
 
 - create a flow chart ot include how we defined it?
 
-There is no legal definiton of a "professional landlord", and the opposition's does not offer one. We therefore deine professional landlords by how a home is used, not by who owns it. This matters because the problem the Mayor faces is homes being taken out of long-term renting, and that depends on how intensively a home is let, not on the owner's job title. 
+Under the opposition's proposal, all "professional landlords" would be forced to register. At present, there is no legal definiton of a "professional landlord", and the opposition's does not clarfiy on this. In our analysis, a professional landlord is defined by the way a home is used. This matters because the problem the Mayor faces is homes being taken out of long-term renting, and that depends on how intensively a home is let.
 
-Our definition: A professional landlord is a host with at least one entire home kept open for short-tem letting for most of the year (270 days or more). We focus on a target group which are homes booked for more than 90 nights a year. 
+For our analysis, **a professional ladlord is a host with more than one entire home, kept open for short-term letting for most of the year (270 days or more).** Within this group, our **target group** is homes also booked for more than 90 nights a year, in line with London's existing 90-night limit.
 
-(maybe a flow chart here)
 
 Each step rules out a different kind of host:
 - **Entire homes.** Someone letting a room usually still lives there, so no home is lost. 
 - **More than one home.** Letting several homes is what makes someone as landlord rather than a resident 
 - **Open 270+ days.** Residents block out most of their calendar, so a home open nine months a year is unlikely to be anyone's main home. This shows what the host intends. 
-- **Booked beyond 90 nights.** London's legal limit without planning permission since 2015 [@gla_stl; @londoncouncils2020]. THis shows how the home is actually used.
+- **Booked beyond 90 nights.** London's legal limit without planning permission since 2015 [@gla_stl; @londoncouncils2020]. This shows how the home is actually used.
 
 ## why do we have issues with professional landlords
 Airbnb has been a way for residents to earn extra income from a spare room, or from their home while they were away. Professional landlords are different, for them short-term letting is a business. In New York, hosts with several entire homes made up a large part of Airbnb's business, and Airbnb removed many of their listings just before publishing its own data [@cox2016].
 
-THe reason is financial. Where short-term lets earn more than long-term rents, landlords have an incentive to move homes out of the rental market altogether [@wachsmuth2018]. In London, the Greater London Authority estimates that short lets out-earn long-term renting once they are booked for more than about 190 nights a year [@gla2020stl]. Because people still need somewhere to live when rents rise, even a modest loss of homes in high-demand areas can push rents up for the people who remain [@horn2017].
+The reason is financial. Where short-term lets earn more than long-term rents, landlords have an incentive to move homes out of the rental market altogether [@wachsmuth2018]. In London, the Greater London Authority estimates that short lets out-earn long-term renting once they are booked for more than about 190 nights a year [@gla2020stl]. Because people still need somewhere to live when rents rise, even a modest loss of homes in high-demand areas can push rents up for the people who remain [@horn2017].
 
-## how many are there 
+These landlords are also the most likely to break exisiting rules, and the hardest to catch. Councils already struggle to enforce the 90-night limit, because they cannot see how many nights a home is booked [lonondcouncils2020]. Separating professional landlords from ordinary hosts is therefore the frist step towards a policy that targets the source of the problem without penalising residents who let their home occasionally.
+
+## A small group with a large share
 `{python} t_prof_broad` hosts meet out definition, running `{python} t_prof_broad_homes` homes: `{python} t_prof_broad_pct` of active entire homes. Of these, **`{python} t_prof_strict` hosts let `{python} t_prof_homes` homes beyond 90 nights (`{python} t_prof_homes_pct`). That is our target group.
+
+( summary table??) 
 
 It is small but busy. It takes `{python} t_prof_nights` of all nights booked and an estimated `{python} t_prof_rev_share` of rvenue. It is also uneven: just `{python} t_big_hosts` hosts with 10 or more target homes control `{python} t_big_hosts_pct` of them
 
 It also pays. A typical target home earns an estimated `{python} t_prof_median_rev` a year, against `{python} t_ldn_rent_annual` for a year of average London rent, of `{python} t_rev_x_rent_min`-`{python} t_rev_x_rent_max` times a year's rent depending on the boroug. These are gross figurs, before cleaning, feeds and empty nights, but they help explain why these homes stay on Airbnb.
 
-Like Airbnb overall, professional letting is concentrated in the centre. `{python} t_prof_top_boro` has the most target homes (`{python} t_prof_top_boro_n`) and the top three boroughs (`{python{ t_prof_top3) hold `{python} t_prof_top3_share` of them.
+Like Airbnb overall, professional letting is concentrated in the centre. `{python} t_prof_top_boro` has the most target homes (`{python} t_prof_top_boro_n`) and the top three boroughs (`{python} t_prof_top3`) hold `{python} t_prof_top3_share` of them.
+
+(Maybe a dot plot diagram) 
 
 **Verdict: a small group of hosts, mostly in central London, accounts for a large share of Airbnb activity.**
 
