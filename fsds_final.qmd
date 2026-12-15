@@ -47,11 +47,13 @@ Student Numbers: [23124871,26245892,26112034,26205585]
 ## Generative AI Statement
 Keeping in line with the module's category 2 guidelines, we used AI in an assistive role. 
 
-- AI was used to summarise some readings at the beginning of the process in order to decide which readings to prioritise reading ourselves as the list was very extensive.
+- AI was used to summarise some readings at the beginning of the process in order to decide which readings to prioritise as the list was very extensive.
 
 - It was used to give feedback on the structure of our code and Quarto document (for example, flagging duplicated sections, analytical rules that were not applied consistently)
 
-- To explain code, Git, and rendering errors that we could not resolve using course material or online searches (ex. Our kernel kept crashing when trying to run the ipynb file, and it pointed out that it was because we were trying to load the full calendar file). 
+- To explain code, Git, and rendering errors that we could not resolve using course material or online searches (ex. Our kernel kept crashing when trying to run the ipynb file, and it pointed out that it was because we were trying to load the full calendar file).
+
+- It helped us understand how to make certain plots we needed to communicate our findings in the way we intended.
 
 - AI was used when trying to resolve Git merge conflicts when pushes failed, as this was not covered in the course practicals.
 
@@ -1722,7 +1724,7 @@ The register would cover `{python} t_prof_broad_homes` homes, but higher Council
 - **The burden falls on a few central boroughs.**
 
 
-@fig-prof-pies shows how many homes would pay business rates rather than Council Tax, with a borough breakdown in the appendix (@fig-prof-top5-tax).2
+@fig-prof-pies shows how many homes would pay business rates rather than Council Tax, with a borough breakdown in the appendix (@fig-prof-top5-tax).
 
 ```{python}
 #| label: fig-prof-pies
@@ -1755,7 +1757,7 @@ This is why we recommend that professional lets pay more whether they are charge
 Closes the data gap that stops councils enforcing the 90-night rule [@ferreri2018], and an approach aimed at professional landlords is easy to defend.
 
 **Cons:**
-Duplicates the national register due to March 2027 [@gov_letting] and the second homes premium [@dluhc2024premium]; councils lack enforcement staff [@londoncouncils2020]
+Duplicates the national register due to March 2027 [@gov_letting] and the second homes premium [@dluhc2024premium]; councils lack enforcement staff [@londoncouncils2020].
 :::
 
 ::: {.callout-note title="For the city"}
@@ -1763,7 +1765,7 @@ Duplicates the national register due to March 2027 [@gov_letting] and the second
 Fees can fund enforcement and check commercial lets pay the right tax.
 
 **Cons:**
-Owners may "flip" to business rates, as in Wales [@welshgov2021], and over a third of German hosts ignored similar rules [@gauss2024]/
+Owners may "flip" to business rates, as in Wales [@welshgov2021], and over a third of German hosts ignored similar rules [@gauss2024].
 :::
 
 ::: {.callout-note title="For residents"}
@@ -1881,8 +1883,13 @@ md_table(proxy_tab.T)
 #| tbl-cap: "Share of homes, hosts, revenue and nights by definition. Revenue is missing where price is missing."
 md_table(prof_tab.T)
 ```
+```{python}
+#| label: tbl-left-out
+#| tbl-cap: "What our counts leave out. Source: Inside Airbnb, September 2026."
+md_table(left_out.to_frame('Properties'))
+```
 
-## Professional landlords: supporting figures
+### Professional landlords: supporting figures
 ```{python}
 #| label: tbl-prof-summary
 #| tbl-cap: "Professional landlords: hosts, homes, and the share likely to pay business rates or Council Tax. Strict is a subset of Broad. Business raates use a proxy for the 2023 rule (available 140+ nights, let 70+ nights). Source: Inside Airbnb."
@@ -1986,8 +1993,4 @@ plt.tight_layout()
 fig.savefig(idir / 'prof_both_tax_top5_stacked.png', dpi=150, bbox_inches='tight')
 plt.show()
 ```
-```{python}
-#| label: tbl-left-out
-#| tbl-cap: "What our counts leave out. Source: Inside Airbnb, September 2026."
-md_table(left_out.to_frame('Properties'))
-```
+# References
