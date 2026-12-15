@@ -53,6 +53,8 @@ Keeping in line with the module's category 2 guidelines, we used AI in an assist
 
 - To explain code, Git, and rendering errors that we could not resolve using course material or online searches (ex. Our kernel kept crashing when trying to run the ipynb file, and it pointed out that it was because we were trying to load the full calendar file). 
 
+- AI was used when trying to resolve Git merge conflicts when pushes failed, as this was not covered in the course practicals.
+
 - At the end we used AI to calculate the word count as this was difficult and time consuming to do by hand. We also used it to review our citations to make sure they were all included correctly. We checked this manually after.
 
 In every case, we reviewed the suggestion, made the changes ourselves, and checked that we fully understood the result. Every text/source referenced has been read by at least one of us who made the decision to include it. All analytical decisions, interpretations and conclusions are our own. 
