@@ -47,11 +47,13 @@ Student Numbers: [23124871,26245892,26112034,26205585]
 ## Generative AI Statement
 Keeping in line with the module's category 2 guidelines, we used AI in an assistive role. 
 
-
+- AI was used to summarise some readings at the beginning of the process in order to decide which readings to prioritise reading ourselves as the list was very extensive.
 
 - It was used to give feedback on the structure of our code and Quarto document (for example, flagging duplicated sections, analytical rules that were not applied consistently)
 
 - To explain code, Git, and rendering errors that we could not resolve using course material or online searches (ex. Our kernel kept crashing when trying to run the ipynb file, and it pointed out that it was because we were trying to load the full calendar file). 
+
+- At the end we used AI to calculate the word count as this was difficult and time consuming to do by hand.
 
 In every case, we reviewed the suggestion, made the changes ourselves, and checked that we fully understood the result. Every text/source referenced has been read by at least one of us who made the decision to include it. All analytical decisions, interpretations and conclusions are our own. 
 
