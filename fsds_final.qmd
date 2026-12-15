@@ -47,13 +47,13 @@ Student Numbers: [23124871,26245892,26112034,26205585]
 ## Generative AI Statement
 Keeping in line with the module's category 2 guidelines, we used AI in an assistive role. 
 
-- AI was used to summarise some readings at the beginning of the process in order to decide which readings to prioritise as the list was very extensive.
+- AI was used to summarise some readings at the beginning of the process in order to decide which readings to prioritise as the list was extensive.
 
 - It was used to give feedback on the structure of our code and Quarto document (for example, flagging duplicated sections, analytical rules that were not applied consistently)
 
 - To explain code, Git, and rendering errors that we could not resolve using course material or online searches (ex. Our kernel kept crashing when trying to run the ipynb file, and it pointed out that it was because we were trying to load the full calendar file).
 
-- It helped us understand how to make certain plots we needed to communicate our findings in the way we intended.
+- It helped us understand how to create certain plots to communicate our findings in the way we intended.
 
 - AI was used when trying to resolve Git merge conflicts when pushes failed, as this was not covered in the course practicals.
 
@@ -1584,7 +1584,7 @@ These are likely breaches, not confirmed ones. Nights are estimated from reviews
 
 The rule cannot be enforced, a case of "regulated deregulation" [@ferreri2018]. Councils are not told who is letting, and platforms only show rough locations[@gla2020stl], yet councils must prove that a specific address passed 90 nights in a calendar year [@hoc_cbp8395]. Hosts can relist homes or switch platforms [@airbnb2023consult]. Councils also lack staff: Westminster has five officers for more than 2,600 properties under investigation [@westminster2026].
 
-If thousands of homes are let beyond the limit, what does this cost Londonders? 
+If thousands of homes are let beyond the limit, what does this cost Londoners? 
 
 
 ## The clearest harm is lost homes 
@@ -1642,7 +1642,7 @@ Councils also report instances of noise, anti-social behaviour and crime, includ
 | **Scale** | Are Airbnbs a large share of London's homes? | No. Active entire homes are `{python} t_ldn_pct_stock` of homes, and numbers have levelled off|
 | **Concentration** | Are they packed into particular areas? | Yes, in central boroughs |
 | **Compliance** | Are homes let beyond the 90-night limit? | Probably, across London, but this cannot be proven |
-| **Harm** | Is Airbnb hurting residents? | Homes are being lost, mostly in the center, but an effect on bororugh-wide rents is not shown.| 
+| **Harm** | Is Airbnb hurting residents? | Homes are being lost, mostly in the center, but an effect on borough-wide rents is not shown.| 
 
 **Not across London as a whole, but yes in central London, and the rules meant to control it are not working as intended.**
 
@@ -1677,7 +1677,7 @@ steps_show = step_tab.loc[['All hosts',
                            'Broad + booked more than 90 nights (Strict)'],
                           ['Hosts', 'Homes', '% of homes']].copy()   # .loc picks the rows + cols we want; .copy so we dont change step_tab itself
 
-# swap labels for plain englihs & numebr it to match steps above in call out box
+# swap labels for plain english & numberr it to match steps above in call out box
 steps_show.index = ['1. All active entire homes',
                     '2. Host has more than one home',
                     '3. ...and open 270+ days (professional landlords)',
@@ -1720,7 +1720,7 @@ Focusing on hosts with several entire homes frames the problem around commercial
 The register would cover `{python} t_prof_broad_homes` homes, but higher Council Tax would reach fewer:
 
 - **It misses many commercial homes.** Homes available 140+ days and let 70+ pay business rates instead [@gov_selfcatering]: an estimated `{python} t_br_strict_pct` of target homes.
-- **Hosts can dodge it** by staying under thersholds or switching platform.
+- **Hosts can dodge it** by staying under thresholds or switching platform.
 - **The burden falls on a few central boroughs.**
 
 
@@ -1750,7 +1750,7 @@ plt.show()
 
 This is why we recommend that professional lets pay more whether they are charged Council Tax or business rates.
 
-## Pros and cons of the proposal
+## Would the proposal help
 
 ::: {.callout-note title="For the Mayor"}
 **Pros:**
@@ -1787,7 +1787,6 @@ However, for some residents, occasional hosting also provides additional income 
 From a social mobility perspective, our findings support policies that distinguish between occasional hosting and commercial short-term letting. Restricting the large-scale conversion of homes to short-term accommodation could help preserve access to housing and the opportunities associated with living in London, while still allowing residents to supplement their income through home-sharing. However, the evidence does not allow us to conclude that such measures would directly improve social mobility or reduce housing costs. Nor does this argument justify the subletting of social housing, which is prohibited [@gov_airbnbfraud].
 
 # Recommendations
-## Final Recommendations
 Airbnb is not out of control across London as a whole, but it is concentrated in central boroughs, and the rules meant to control it are not working. Without better data and enforcement, it is likely to keep concentrating where housing pressure is already high.
 
 The Mayor should back registration of all short-term letting hosts, across every platform, not just Airbnb. Future policy should also make professional landlords pay more, but raising Council Tax may not be the right tool. Homes let this often are likely to fall under business rates instead, and some may qualify for small business rates relief [@gov_selfcatering; @gov_sbrr]. Raising Council Tax could therefore miss many of the landlords it aims to target.
@@ -1820,7 +1819,7 @@ Above all, policy should protect homes for Londoners and the ordinary hosts who 
 
 ## Further Research
 
-- **Street-level effects.** Airbnb appears to raise rents slightly on average, more for one-bedroom flats [@chaudhary2021], and its effects on house prices may vary within boroughs [@todd2022].
+- **Street-level effects**, Airbnb appears to raise rents slightly on average, more for one-bedroom flats [@chaudhary2021], and its effects on house prices may vary within boroughs [@todd2022].
 - **Other platforms**, which our data does not cover.
 - **Displaced renters**, who do not appear in platform data.
 - **Host earnings after costs.** Short lets only out-earn long-term renting above about 190 nights a year, and that is before cleaning, fees and empty nights [@gla2020stl]. In Sydney, when Covid cut short-term demand, many hosts switched to long-term letting, and rents in the busiest Airbnb areas fell by up to 7.1% [@knight2021]. Further research should test whether London saw the same effect.
