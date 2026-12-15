@@ -47,6 +47,8 @@ Student Numbers: [23124871,26245892,26112034,26205585]
 ## Generative AI Statement
 Keeping in line with the module's category 2 guidelines, we used AI in an assistive role. 
 
+
+
 - It was used to give feedback on the structure of our code and Quarto document (for example, flagging duplicated sections, analytical rules that were not applied consistently)
 
 - To explain code, Git, and rendering errors that we could not resolve using course material or online searches (ex. Our kernel kept crashing when trying to run the ipynb file, and it pointed out that it was because we were trying to load the full calendar file). 
